@@ -71,7 +71,7 @@ To experience the full interactive documentation and knowledge graph:
 
 1. Launch **Obsidian**.
 2. Select **"Open folder as vault"**.
-3. Choose `C:\Users\BAT\Desktop\Drones\docs`.
+3. Choose the `docs` folder of this repository.
 4. **Interactive Graph View**:
    - Press **`Ctrl + G`** (or click the **Graph view** icon in the left ribbon).
    - The nodes are pre-configured with color groups matching their domain:
