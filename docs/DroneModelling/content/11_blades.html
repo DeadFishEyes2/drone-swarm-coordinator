@@ -1,0 +1,56 @@
+<chapter id="blades" title="Showing spinning blades honestly">
+
+<p>You asked to simulate the blades moving. With the motor model of Chapter 5, every rotor has a true speed
+<m>\omega_i(t)</m> at every instant, so the blade angle is a state like any other. Drawing it on screen raises a
+sampling problem that a control engineer will recognise at once: the rotor turns far faster than the frame rate.</p>
+
+<h2>The blade angle as a state</h2>
+<p>Integrate the azimuth of each rotor alongside its speed:</p>
+<eq id="azimuth">\dot\psi_i = s_i\,\omega_i, \qquad \psi_i \leftarrow (\psi_i + s_i\,\omega_i\,\Delta t)\ \mathrm{mod}\ 2\pi</eq>
+<p>The azimuth has no effect on the averaged physics we use, so it can be integrated in the viewer from logged
+rotor speeds, as long as the speeds are logged often enough (Chapter 13).</p>
+
+<h2>Aliasing: the wagon-wheel effect</h2>
+<p>A propeller with <m>N_b</m> identical blades looks the same after turning <m>2\pi/N_b</m>. Sampling it at the frame
+rate <m>f_s</m> is sampling a signal of period <m>2\pi/N_b</m>, and Nyquist applies: motion is shown correctly only if the
+blade advances less than half a blade spacing per frame,</p>
+<eq id="nyquist">\omega\,\Delta t_{frame} &lt; \frac{\pi}{N_b} \quad\Leftrightarrow\quad \omega &lt; \frac{\pi f_s}{N_b}</eq>
+<p>At 60 frames per second and two blades the limit is 94 rad/s, that is <b>900 rpm</b>. The Q10 hovers at 6150 rpm, so a
+naive renderer shows the blades turning slowly, standing still or running backwards: the apparent speed is the true
+per-frame angle wrapped into <m>(-\pi/N_b, \pi/N_b]</m> (<ref fig="aliasing"/>, left).</p>
+<fig id="aliasing" src="f_aliasing.svg" w="96">Left: apparent rotation of a two-blade propeller rendered at 60 fps. Above the
+Nyquist limit (900 rpm) the displayed motion is pure aliasing. Right: the time-averaged opacity of a fast rotor equals the
+local blade solidity, highest near the hub.</fig>
+
+<h2>What a camera really sees</h2>
+<p>A real camera does not sample instantaneously. It integrates light over an exposure time <m>T_{exp}</m>. Define the
+fraction of a blade spacing swept during one exposure:</p>
+<eq id="blurb">b = \frac{N_b\,\omega\,T_{exp}}{2\pi}</eq>
+<ul>
+<li><m>b \ll 1</m> (slow rotor or very short exposure): sharp blades. With a fast shutter outdoors this can even
+happen at full speed, and the blades then appear frozen or creeping, which is the aliasing above.</li>
+<li><m>b \gtrsim 1</m>: the blades smear into a translucent disc. Each point of the disc is covered by a blade for a
+fraction of the exposure equal to the <b>local solidity</b>,</li>
+</ul>
+<eq id="discopacity">\alpha_{disc}(r) = \min\left(1,\ \frac{N_b\,c(r)}{2\pi r}\right)</eq>
+<p>where <m>c(r)</m> is the blade chord at radius <m>r</m> (<ref fig="aliasing"/>, right). The disc is denser near the hub,
+where chord is large relative to circumference, and nearly transparent at the tips. That is exactly how fast propellers
+look on video.</p>
+
+<h2>The rendering recipe</h2>
+<ol>
+<li>Integrate <m>\psi_i</m> from the true <m>\omega_i</m> each frame <ref eq="azimuth"/>.</li>
+<li>Compute <m>b</m> from <ref eq="blurb"/> with an assumed exposure. For a "human eye" view use
+<m>T_{exp} \approx</m> one frame time; for an on-board camera use its shutter setting.</li>
+<li>Blend between the blade mesh drawn at <m>\psi_i</m> and a disc mesh with radial opacity <ref eq="discopacity"/>,
+using a weight <m>w = \mathrm{clamp}((b - 0.3)/0.7,\ 0,\ 1)</m>: blades fade out as the disc fades in.</li>
+<li>Optionally, keep a faint blade image on top of the disc rotated at the aliased apparent speed. That reproduces the
+slow "ghost" rotation that real cameras show.</li>
+<li>For on-board camera views with a rolling shutter, the blades appear bent into arcs. This is a nice touch for the
+recon imagery but optional.</li>
+</ol>
+<box kind="code">The viewer currently spins blades at a fixed 1200°/s and switches a disc on or off. Replace this with
+the recipe above, driven by logged <m>\omega_i</m>. The rotor then visibly spools up at take-off, speeds up on the
+side that is pushing harder in a turn, and slows when a drone runs short of battery, all from the physics rather than
+from animation.</box>
+</chapter>

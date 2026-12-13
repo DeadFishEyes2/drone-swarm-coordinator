@@ -1,0 +1,75 @@
+<chapter id="wind" title="Atmosphere, wind and turbulence">
+
+<p>The environment model supplies three things to every aerodynamic calculation: air density, the mean wind, and
+turbulent gusts. To a control engineer, density is a slowly varying plant parameter, mean wind is a constant or
+slowly varying disturbance, and turbulence is coloured noise with a known spectrum.</p>
+
+<h2>The standard atmosphere</h2>
+<p>Below 11 km, the International Standard Atmosphere has a linear temperature lapse and hydrostatic pressure:</p>
+<eq id="isa">T(h) = T_0 - 0.0065\,h, \qquad p(h) = p_0\left(\frac{T(h)}{T_0}\right)^{5.2559}, \qquad \rho = \frac{p}{R_{air}T}</eq>
+<p>with <m>T_0 = 288.15</m> K and <m>p_0 = 101\,325</m> Pa. For a non-standard day, shift <m>T_0</m> by the temperature
+offset. Humidity lowers density slightly (moist air is lighter); the effect is below 1–2 % and can be ignored.
+<ref fig="atmo"/> (left) shows density falling about 10 % per kilometre near the ground.</p>
+<fig id="atmo" src="f_atmo.svg" w="96">Left: ISA air density. Right: mean wind against height near the ground. The rougher the
+ground, the stronger the shear: wind at 2 m can be half the wind at 50 m.</fig>
+<p>Density enters everywhere: thrust at a given rotor speed scales with <m>\rho</m>, hover power with
+<m>\rho^{-1/2}</m> <ref eq="Pideal"/>, and stall speed with <m>\rho^{-1/2}</m>. At 1500 m on a 30 °C day the density is 0.97 kg/m³, about
+20 % below standard sea level. A drone flown there needs about 12 % more rotor speed and 12 % more power to hover, and
+its thrust reserve shrinks accordingly.</p>
+
+<h2>Mean wind and shear</h2>
+<p>Near the ground, friction slows the wind. For neutral conditions the logarithmic profile is standard:</p>
+<eq id="loglaw">\bar w(z) = \bar w_{ref}\,\frac{\ln(z/z_0)}{\ln(z_{ref}/z_0)}</eq>
+<p>where <m>z_0</m> is the surface roughness length: about 0.01–0.05 m for grass and fields, 0.3–0.5 m for scrub and
+villages, 1 m or more for forests and towns. Wind is usually quoted at <m>z_{ref} = 10</m> m. A power law
+<m>\bar w \propto z^{1/7}</m> is a simpler alternative. The wind direction can be taken as constant with height at
+drone altitudes.</p>
+<box kind="example">With 8 m/s at 10 m over grass (<m>z_0 = 0.05</m> m), the wind is 4.5 m/s at 1 m and 10.4 m/s at 50 m.
+A drone descending to land therefore flies through a steady change in headwind: a slow, predictable disturbance that the
+velocity-loop integrator must track.</box>
+
+<h2>Turbulence: the Dryden model</h2>
+<p>Turbulence is random, but its statistics are well characterised. The Dryden model, standardised in MIL-F-8785C and
+MIL-HDBK-1797, describes the three gust components (longitudinal <m>u_g</m>, lateral <m>v_g</m>, vertical
+<m>w_g</m>) as white noise passed through shaping filters. For an aircraft moving through frozen turbulence at speed
+<m>V</m>:</p>
+<eq id="dryden">H_u(s) &= \sigma_u\sqrt{\frac{2L_u}{\pi V}}\ \frac{1}{1 + \frac{L_u}{V}s} \\ H_v(s) &= \sigma_v\sqrt{\frac{L_v}{\pi V}}\ \frac{1 + \frac{\sqrt{3}L_v}{V}s}{\left(1 + \frac{L_v}{V}s\right)^2}, \qquad H_w \mathrm{\ likewise\ with\ } L_w, \sigma_w</eq>
+<p>The length scales <m>L</m> and intensities <m>\sigma</m> depend on altitude. For low altitude
+(<m>h &lt; 1000</m> ft; in these formulas <m>h</m> is in <b>feet</b>):</p>
+<eq id="drydenparams">L_w = h, \qquad L_u = L_v = \frac{h}{(0.177 + 0.000823\,h)^{1.2}}, \qquad \sigma_w = 0.1\,W_{20}, \qquad \frac{\sigma_u}{\sigma_w} = \frac{\sigma_v}{\sigma_w} = \frac{1}{(0.177 + 0.000823\,h)^{0.4}}</eq>
+<p><m>W_{20}</m> is the mean wind at 20 ft (6 m). The standard defines light, moderate and severe turbulence as
+<m>W_{20} = 15</m>, 30 and 45 knots (7.7, 15.4 and 23.1 m/s).</p>
+<box kind="example" title="light turbulence at 50 m">At <m>h = 50</m> m (164 ft) with <m>W_{20} = 7.7</m> m/s:
+<m>L_w = 50</m> m, <m>L_u = 202</m> m, <m>\sigma_w = 0.77</m> m/s, <m>\sigma_u = 1.23</m> m/s. So a drone at 50 m in a light
+breeze sees horizontal gusts of about ±1.2 m/s (1σ) that stay correlated over a few hundred metres.</box>
+
+<h3>Implementing it exactly in discrete time</h3>
+<p>Do not discretise <ref eq="dryden"/> naively. For the first-order filter, the exact discrete equivalent (an
+Ornstein–Uhlenbeck process) has the right variance for any time step:</p>
+<eq id="ou">u_{g,k+1} = a\,u_{g,k} + \sigma_u\sqrt{1 - a^2}\ \nu_k, \qquad a = e^{-V\Delta t/L_u}, \qquad \nu_k \sim \mathcal{N}(0, 1)</eq>
+<p>For the second-order lateral and vertical filters, realise them as two cascaded states and discretise with the
+matrix exponential, or with the bilinear transform at a step well below <m>L/V</m>. Then scale so that the sample
+standard deviation matches <m>\sigma</m>. <ref fig="dryden"/> shows a simulated record and checks its spectrum
+against the theory.</p>
+<fig id="dryden" src="f_dryden.svg" w="96">Left: one minute of simulated Dryden gusts. Right: the spectrum of a long record (Welch
+estimate) against the Dryden spectrum. They agree, which confirms the discretisation.</fig>
+<box kind="warn">The Dryden filters divide by the airspeed <m>V</m> and blow up for a hovering drone. Physically,
+turbulence is carried past a hovering drone by the mean wind (Taylor's frozen-turbulence hypothesis). So use
+<m>V = \max(\|\bar{\mathbf{w}}\| + \|\mathbf{v}\|,\ 1\ \mathrm{m/s})</m> in <ref eq="dryden"/> and <ref eq="ou"/>.
+Also give every drone its own random stream for gusts (seeded from the run seed and the drone ID), unless two drones
+are close enough to share the same eddies.</box>
+
+<h2>Discrete gusts and downdrafts</h2>
+<p>For repeatable stress tests, superimpose a deterministic "1 − cos" gust of amplitude <m>w_m</m> and length
+<m>d_m</m>:</p>
+<eq id="onecos">w(x) = \frac{w_m}{2}\left(1 - \cos\frac{\pi x}{d_m}\right), \qquad 0 \leq x \leq 2 d_m</eq>
+<p>Convective rain showers often bring strong downdrafts and gust fronts. When a scenario has heavy rain (Chapter 10),
+step the turbulence intensity up to "moderate" and add occasional downdrafts of 2–5 m/s over a few hundred metres.</p>
+
+<h2>Wind in the equations of motion</h2>
+<p>All three components combine into one wind vector,
+<m>\mathbf{w}(\mathbf{p}, t) = \bar w(z)\,\mathbf{d}_{wind} + R_{wind}\,(u_g, v_g, w_g)^T</m>, where the gust vector is
+expressed along the mean wind direction and rotated into NED. The wind enters the aerodynamics only through the air
+velocity <ref eq="airvel"/>. Never add wind as an external force: with that mistake a drone in steady wind
+accelerates forever instead of drifting with the air.</p>
+</chapter>

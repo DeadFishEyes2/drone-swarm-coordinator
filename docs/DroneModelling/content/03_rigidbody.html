@@ -1,0 +1,91 @@
+<chapter id="rigid" title="Frames, attitude and rigid-body motion">
+
+<p>Everything in this chapter is classical mechanics and will be familiar in spirit. The details that cause bugs are
+conventions: which frame a vector is expressed in, the order of rotations, and the handedness of the
+coordinate system. Unity uses a different convention from aerospace, so the chapter ends with an exact conversion.</p>
+
+<h2>Frames</h2>
+<p>We use two right-handed frames (<ref fig="frames"/>):</p>
+<ul>
+<li><b>World frame W (NED):</b> origin at a fixed point on the ground, <m>x_W</m> North, <m>y_W</m> East, <m>z_W</m>
+Down. Over a few kilometres the Earth is treated as flat and non-rotating. Gravity is <m>\mathbf{g} = g\,\mathbf{e}_3</m>,
+<m>g = 9.81\ \mathrm{m/s^2}</m>, with <m>\mathbf{e}_3 = (0,0,1)^T</m>.</li>
+<li><b>Body frame b (FRD):</b> attached to the airframe at its centre of mass, <m>x_b</m> forward, <m>y_b</m> right,
+<m>z_b</m> down. Rotor thrust acts along <m>-z_b</m>.</li>
+</ul>
+<fig id="frames" src="f_frames.svg" w="96">World (NED) and body (FRD) frames, and Unity's left-handed Y-up frame. Thrust points
+along the negative body z axis, that is, "up" out of the top of the drone.</fig>
+<p>The <b>rotation matrix</b> <m>R \in SO(3)</m> maps body-frame components to world-frame components:
+<m>\mathbf{v}_W = R\,\mathbf{v}_b</m>. Its columns are the body axes expressed in world coordinates, and
+<m>R^{-1} = R^T</m>.</p>
+
+<h2>Euler angles</h2>
+<p>Aerospace uses the yaw–pitch–roll (Z–Y–X) sequence: rotate by yaw <m>\psi</m> about <m>z</m>, then pitch
+<m>\theta</m> about the new <m>y</m>, then roll <m>\phi</m> about the newest <m>x</m>. Writing <m>c</m> for cos and
+<m>s</m> for sin:</p>
+<eq id="Reuler">R = \mat{c_\theta c_\psi & s_\phi s_\theta c_\psi - c_\phi s_\psi & c_\phi s_\theta c_\psi + s_\phi s_\psi \\ c_\theta s_\psi & s_\phi s_\theta s_\psi + c_\phi c_\psi & c_\phi s_\theta s_\psi - s_\phi c_\psi \\ -s_\theta & s_\phi c_\theta & c_\phi c_\theta}</eq>
+<p>Positive roll lowers the right side, positive pitch raises the nose, positive yaw turns right. The body rates
+<m>\boldsymbol{\omega} = (p, q, r)^T</m> are related to Euler-angle rates by</p>
+<eq id="eulerrates">\mat{\dot\phi \\ \dot\theta \\ \dot\psi} = \mat{1 & s_\phi \tan\theta & c_\phi \tan\theta \\ 0 & c_\phi & -s_\phi \\ 0 & s_\phi / c_\theta & c_\phi / c_\theta} \mat{p \\ q \\ r}</eq>
+<box kind="warn">Equation <ref eq="eulerrates"/> is singular at <m>\theta = \pm 90^\circ</m> (gimbal lock). A drone
+that flips or dives steeply will hit it. Integrate attitude with quaternions and use Euler angles only for display,
+logging and as human-friendly setpoints.</box>
+
+<h2>Quaternions</h2>
+<p>A unit quaternion <m>q = (q_w, \mathbf{q}_v)</m> with <m>q_w^2 + \|\mathbf{q}_v\|^2 = 1</m> represents a rotation
+by angle <m>\vartheta</m> about unit axis <m>\mathbf{n}</m>:</p>
+<eq id="quatdef">q_w = \cos\frac{\vartheta}{2}, \qquad \mathbf{q}_v = \mathbf{n}\,\sin\frac{\vartheta}{2}</eq>
+<p>The Hamilton product of two quaternions is</p>
+<eq id="quatprod">p \otimes q = \left(p_w q_w - \mathbf{p}_v\cdot\mathbf{q}_v,\ \ p_w \mathbf{q}_v + q_w \mathbf{p}_v + \mathbf{p}_v \times \mathbf{q}_v\right)</eq>
+<p>and the attitude kinematics, with <m>\boldsymbol{\omega}</m> in body coordinates, are</p>
+<eq id="quatkin">\dot q = \frac{1}{2}\, q \otimes (0,\ \boldsymbol{\omega})</eq>
+<p>This equation is linear in <m>q</m> and has no singularity. Numerical integration slowly breaks the unit norm, so
+renormalise after every step: <m>q \leftarrow q/\|q\|</m>. The rotation matrix follows from</p>
+<eq id="quat2R">R(q) = \mat{1 - 2(q_y^2 + q_z^2) & 2(q_x q_y - q_w q_z) & 2(q_x q_z + q_w q_y) \\ 2(q_x q_y + q_w q_z) & 1 - 2(q_x^2 + q_z^2) & 2(q_y q_z - q_w q_x) \\ 2(q_x q_z - q_w q_y) & 2(q_y q_z + q_w q_x) & 1 - 2(q_x^2 + q_y^2)}</eq>
+<p>A drone's attitude can also be integrated exactly over one step with constant rate: <m>q_{k+1} = q_k \otimes
+(\cos\frac{\|\boldsymbol{\omega}\|\Delta t}{2},\ \frac{\boldsymbol{\omega}}{\|\boldsymbol{\omega}\|}\sin\frac{\|\boldsymbol{\omega}\|\Delta t}{2})</m>.
+This is the preferred update inside an RK4 or semi-implicit scheme (Chapter 12).</p>
+
+<h2>Newton–Euler equations</h2>
+<p>The airframe is a rigid body of mass <m>m</m> and inertia matrix <m>J</m> (body frame, about the centre of mass).
+Let <m>\mathbf{p}</m> and <m>\mathbf{v}</m> be position and velocity in W, and let <m>\mathbf{f}_b</m> and
+<m>\boldsymbol{\tau}_b</m> be the total aerodynamic and propulsive force and moment in body coordinates. Then:</p>
+<eq id="newtoneuler">\dot{\mathbf{p}} &= \mathbf{v} \\ m\,\dot{\mathbf{v}} &= m g\,\mathbf{e}_3 + R\,\mathbf{f}_b \\ \dot q &= \frac{1}{2}\, q\otimes(0,\boldsymbol{\omega}) \\ J\,\dot{\boldsymbol{\omega}} &= \boldsymbol{\tau}_b - \boldsymbol{\omega}\times J\boldsymbol{\omega}</eq>
+<p>The term <m>\boldsymbol{\omega}\times J\boldsymbol{\omega}</m> couples the axes when the drone rotates about more
+than one axis at once. For a symmetric multirotor, <m>J</m> is nearly diagonal,
+<m>J = \mathrm{diag}(J_x, J_y, J_z)</m> with <m>J_z \approx J_x + J_y</m> (a flat mass distribution).</p>
+<p><b>Spinning rotors add gyroscopic torque.</b> Each rotor carries angular momentum <m>J_r \omega_i</m> along
+<m>\mp\mathbf{e}_3</m>. When the body rotates, the rotors' momentum vectors are dragged around with it, and the
+reaction is</p>
+<eq id="gyro">\boldsymbol{\tau}_{gyro} = -\boldsymbol{\omega}\times\left(\sum_i s_i J_r \omega_i\right)\mathbf{e}_3, \qquad \tau_{z,acc} = -\sum_i s_i J_r \dot\omega_i</eq>
+<p>where <m>s_i = +1</m> for a rotor spinning counter-clockwise seen from above and <m>-1</m> for clockwise. The
+second term is the yaw reaction to <i>accelerating</i> a rotor. On a balanced quad the gyroscopic terms nearly cancel,
+because rotors turn in pairs. They matter during aggressive manoeuvres and when one rotor fails.</p>
+
+<box kind="example" title="inertia of the Q10">Approximate the Q10 as four 70 g motor-plus-propeller masses at
+<m>d = 0.152</m> m from the centre on each axis (arm 0.215 m at 45°) plus a 2.1 kg central body about 0.20 × 0.10 × 0.08 m.
+The motors contribute <m>4 \cdot 0.07 \cdot 0.152^2 = 0.0065\ \mathrm{kg\,m^2}</m> to <m>J_x</m> and twice that to
+<m>J_z</m>. The body adds about 0.003–0.008. Allowing for wiring and the battery offset, use
+<m>J = \mathrm{diag}(0.025, 0.025, 0.045)\ \mathrm{kg\,m^2}</m>. For simulation, ±30 % on inertia changes
+controller tuning but not the overall behaviour. Measure it with a bifilar pendulum if a real airframe exists.</box>
+
+<h2>Forces we still need</h2>
+<p>Equation <ref eq="newtoneuler"/> is complete once <m>\mathbf{f}_b</m> and <m>\boldsymbol{\tau}_b</m> are known.
+Chapters 4–6 supply them: rotor thrust and torque (Chapter 4), how fast the rotors turn (Chapter 5), how thrusts
+combine into body forces and moments plus airframe drag (Chapter 6). The air velocity that every aerodynamic model
+uses is the drone's velocity <i>relative to the moving air</i>:</p>
+<eq id="airvel">\mathbf{v}_a = \mathbf{v} - \mathbf{w}(\mathbf{p}, t), \qquad \mathbf{v}_{a,b} = R^T \mathbf{v}_a</eq>
+<p>where <m>\mathbf{w}</m> is the local wind (mean plus gusts, Chapter 9).</p>
+
+<h2>Converting to Unity</h2>
+<p>Unity is <b>left-handed with Y up</b>. With Unity <m>x</m> = East, <m>y</m> = Up, <m>z</m> = North, the
+conversion from NED is the matrix</p>
+<eq id="Munity">M = \mat{0 & 1 & 0 \\ 0 & 0 & -1 \\ 1 & 0 & 0}, \qquad \mathbf{p}_U = M\,\mathbf{p}_{NED} = (p_E,\ -p_D,\ p_N)</eq>
+<p>The same matrix maps the FRD body axes to Unity's local axes (right, up, forward). Because <m>\det M = -1</m>, the
+mirroring reverses the sense of rotation: a rotation by <m>\vartheta</m> about axis <m>\mathbf{n}</m> in NED becomes a
+rotation by <m>-\vartheta</m> about <m>M\mathbf{n}</m> in the right-handed formula Unity uses internally. Hence</p>
+<eq id="quatunity">q_U = \left(q_w,\ -M\mathbf{q}_v\right) \quad\Rightarrow\quad (x, y, z, w)_U = (-q_y,\ q_z,\ -q_x,\ q_w)</eq>
+<box kind="code">Write the conversion once, in the viewer only, and unit-test it: a pure +90° yaw in NED (turn from North
+to East) must make the Unity object face +x; a positive pitch must raise the object's nose (+y); a positive roll must
+lower its right side. Keep the Core in NED/FRD so that it matches the literature and flight-controller code.</box>
+</chapter>

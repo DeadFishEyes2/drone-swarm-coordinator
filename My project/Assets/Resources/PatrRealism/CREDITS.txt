@@ -1,0 +1,25 @@
+Photo textures, sky and models used by the PATR replay viewer (Assets/Scripts/Viewer/Realism).
+
+Everything here is CC0 (public domain): no attribution required, free for any use. Listed for reference.
+
+Sky (HDRI): kloofendal_48d_partly_cloudy_puresky (4k)  - Greg Zaal / Jarod Guest, Poly Haven
+Textures (Poly Haven, https://polyhaven.com, 1k, diffuse + OpenGL normal):
+  forrest_ground_01, sparse_grass, farm_furrows, grass_ground, dry_mud_field_001,
+  forest_leaves_04, rocky_terrain_02, clay_plaster, painted_plaster_wall, grey_roof_01,
+  roof_07, green_metal_rust, concrete_floor_02,
+  excavated_soil_wall, brown_mud_02 (trench walls and floors), raw_plank_wall (trench revetments)
+
+Military/ (the enemy strongpoint):
+  tank, mg_nest, sandbag_wall, sandbag, bunker, pillbox
+      Modelled in code by Tools/Blender/make_military.py; paint, dust, mud and wear are procedural shaders
+      baked into the textures, together with these Poly Haven CC0 textures: hessian_230 (sandbags),
+      bark_brown_02 (logs), concrete_wall_008 (pillbox), raw_plank_wall, forrest_ground_01, sparse_grass.
+  soldier
+      "Soldier" by Grab3D, CC0 (https://grab3d.com/models/characters/soldier/). The publisher discloses it as
+      AI-assisted: base mesh and textures from an image-to-3D tool (Meshy), cleaned up in Blender.
+      Reduced to ~12k triangles, posed and given a rifle by Tools/Blender/make_soldier.py.
+  old_military_crate, ammo_box, metal_jerrycan_green
+      Poly Haven CC0 models, converted by Tools/Blender/convert_props.py.
+
+To swap a texture, replace the file with another Poly Haven set of the same name pattern
+(<name>_diff_1k.jpg / <name>_nor_gl_1k.jpg) and update the name in WorldBuilder.cs / Mats.cs.

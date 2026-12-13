@@ -1,0 +1,73 @@
+<chapter id="fixedwing" title="Fixed-wing drones">
+
+<p>A fixed-wing drone gets its lift from a wing and needs a propeller only to overcome drag. It is several times more
+efficient than a multirotor and flies much longer, but it cannot hover, must stay above its stall speed and turns on
+a radius. This chapter gives a point-mass model good enough for L1 and most of L2, the performance relations that
+set its speeds, and a path-following law for waypoints and loiter orbits.</p>
+
+<h2>Forces and the point-mass model</h2>
+<p>Four forces act on the aircraft (<ref fig="fwforces"/>): lift <m>L</m> perpendicular to the flight path, drag
+<m>D</m> along it, thrust <m>T</m> roughly along the body axis, and weight <m>mg</m>.</p>
+<fig id="fwforces" src="f_fw_forces.svg" w="66">Forces on a fixed-wing aircraft climbing at flight-path angle γ with angle of
+attack α. Lift is perpendicular to the flight path, not to the horizon.</fig>
+<eq id="fwLD">L = \frac{1}{2}\rho V_a^2 S\, C_L, \qquad D = \frac{1}{2}\rho V_a^2 S\,(C_{D0} + K C_L^2)</eq>
+<p>with wing area <m>S</m> and the drag polar of Chapter 2. A drone flown by an autopilot holds coordinated flight
+(no sideslip), so its translational motion is captured by a <b>three-degree-of-freedom point-mass model</b> in
+airspeed <m>V_a</m>, flight-path angle <m>\gamma</m> and heading <m>\chi</m>, with bank angle <m>\phi</m> and lift
+coefficient (or thrust) as the inputs:</p>
+<eq id="fw3dof">\dot V_a &= \frac{T\cos\alpha - D}{m} - g\sin\gamma \\ \dot\gamma &= \frac{L\cos\phi - m g\cos\gamma}{m V_a} \\ \dot\chi &= \frac{L\sin\phi}{m V_a\cos\gamma} \\ \dot{\mathbf{p}} &= V_a\,(\cos\gamma\cos\chi,\ \cos\gamma\sin\chi,\ -\sin\gamma)^T + \mathbf{w}</eq>
+<p>The last line adds wind: the aircraft moves with the air mass. Treat <m>\phi</m> and <m>C_L</m> as outputs of fast
+inner autopilot loops, modelled as first-order lags of about 0.3–0.5 s, with limits <m>|\phi| \leq 35</m>–45° and
+<m>C_L \leq C_{L,max}</m>. That is an L1 fixed-wing. A full 6-DOF version adds pitch and roll dynamics through
+stability derivatives (<m>C_{m\alpha}, C_{mq}, C_{l\beta}</m>, …); Beard and McLain give a complete, worked set for small
+UAVs if you need it.</p>
+
+<h2>Performance: the speeds that matter</h2>
+<p>In level flight, lift equals weight, which fixes <m>C_L = 2mg/(\rho V^2 S)</m> at each speed. Substituting into the
+drag polar gives the <b>power required</b>:</p>
+<eq id="fwpower">P_{req}(V) = D\,V = \frac{1}{2}\rho S C_{D0} V^3 + \frac{2 K (mg)^2}{\rho S V}</eq>
+<p>The first term is parasitic drag power, rising with <m>V^3</m>. The second is induced power, falling with
+<m>1/V</m>: it is cheaper to support the weight by moving a lot of air slowly. The characteristic speeds follow:</p>
+<eq id="fwspeeds">V_s = \sqrt{\frac{2mg}{\rho S C_{L,max}}}, \qquad V_{md} = \sqrt{\frac{2mg}{\rho S}}\left(\frac{K}{C_{D0}}\right)^{1/4}, \qquad V_{mp} = 3^{-1/4}\,V_{md}</eq>
+<p><m>V_s</m> is the stall speed. <m>V_{md}</m> gives minimum drag, which is the maximum-range speed in still air, with
+the best glide ratio <m>(L/D)_{max} = 1/(2\sqrt{K C_{D0}})</m>. <m>V_{mp}</m> gives minimum power, the maximum-endurance speed.
+Electrical power adds the propeller and motor efficiencies: <m>P_{el} = P_{req}/(\eta_p\eta_m)</m>, with
+<m>\eta_p \approx 0.6</m>–0.75 for small propellers at cruise.</p>
+<fig id="fwpower" src="f_fw_power.svg" w="96">Left: R-10 power required. The minimum-power speed lies below the stall
+speed, so in practice the R-10 flies its slowest safe speed (about 1.2 V<sub>s</sub>) to maximise endurance. Right:
+turn radius against bank angle.</fig>
+<box kind="example" title="R-10 performance">Data: <m>m = 10</m> kg, <m>S = 0.55\ \mathrm{m^2}</m>, span 2.7 m
+(<m>AR = 13.3</m>), <m>C_{D0} = 0.04</m>, <m>e = 0.8</m> (<m>K = 0.030</m>), <m>C_{L,max} = 1.3</m>. Stall speed
+15.0 m/s, minimum-drag speed 15.9 m/s, <m>(L/D)_{max} = 14.4</m>. The minimum-power speed (12.1 m/s) is below
+stall, so it is not usable. At a 22 m/s cruise: <m>C_L = 0.60</m>, drag 8.3 N, aerodynamic power 182 W, electrical power
+330 W with <m>\eta_p = 0.65</m>, <m>\eta_m = 0.85</m>. A 600 Wh Li-ion pack with 85 % usable gives about 1.5 h. Compare the
+Q10: it carries a quarter of the weight and lasts 12–15 minutes.</box>
+
+<h2>Turning</h2>
+<p>In a level, coordinated turn the lift is tilted by the bank angle <m>\phi</m>. Its vertical part supports the
+weight and its horizontal part provides the centripetal force:</p>
+<eq id="turn">n = \frac{L}{mg} = \frac{1}{\cos\phi}, \qquad R_{turn} = \frac{V^2}{g\tan\phi}, \qquad \dot\chi = \frac{g\tan\phi}{V}</eq>
+<p>The load factor <m>n</m> raises the stall speed to <m>V_s\sqrt{n}</m>: at 45° bank by 19 %. Induced drag rises by
+<m>n^2</m>, so tight turns cost energy and speed. A loiter orbit of radius <m>R_{orb}</m> at speed <m>V</m> needs
+bank <m>\phi = \arctan(V^2/(g R_{orb}))</m>. For the R-10 at 20 m/s, a 150 m orbit needs 15° of bank.</p>
+
+<h2>Propeller thrust in forward flight</h2>
+<p>A fixed-wing propeller meets the air at the flight speed, so its coefficients depend on the advance ratio
+<m>J = V/(nD)</m>. Over the useful range they are close to linear:</p>
+<eq id="propJ">C_T(J) \approx C_{T0}\left(1 - \frac{J}{J_0}\right), \qquad \eta_p = \frac{J\,C_T(J)}{C_P(J)}</eq>
+<p>Efficiency peaks at about 0.7–0.8 of <m>J_0</m> and falls to zero at <m>J = 0</m> (static) and at <m>J = J_0</m>
+(zero thrust). The motor model of Chapter 5 applies unchanged.</p>
+
+<h2>Path following: the L1 guidance law</h2>
+<p>Fixed-wing autopilots follow lines and circles with a nonlinear law due to Park, Deyst and How, used in PX4 and
+ArduPilot. Pick a reference point on the desired path a distance <m>L_1</m> ahead of the aircraft. Let
+<m>\eta</m> be the angle between the velocity vector and the line to that point. Command the lateral acceleration</p>
+<eq id="l1">a_{cmd} = \frac{2V^2}{L_1}\,\sin\eta, \qquad \phi_{cmd} = \arctan\frac{a_{cmd}}{g}</eq>
+<p>For straight lines this behaves like a PD controller on cross-track error with natural frequency
+<m>\sqrt{2}V/L_1</m> and damping ratio 0.707. For circles it adds the right centripetal term automatically. Choose
+<m>L_1 \approx V\cdot T_{L1}/\pi</m> with a period <m>T_{L1}</m> of 15–25 s for a small UAV. In wind, compute
+<m>\eta</m> from the <i>ground</i> velocity; the law then handles crosswind without extra terms.</p>
+<box kind="code">The fixed-wing types share the multirotor interface (Chapter 13). Implement <ref eq="fw3dof"/> with
+L1 guidance as their L1 model, a lag on bank angle and on thrust, and stall protection (a minimum airspeed in the speed
+loop). Loiter is an orbit, not a hover: a fixed-wing assigned to "hold position" must circle.</box>
+</chapter>

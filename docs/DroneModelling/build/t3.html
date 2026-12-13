@@ -1,0 +1,162 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Modelling Drones</title><style>@page { size: A4; margin: 20mm 19mm 20mm 19mm;
+  @bottom-center { content: counter(page); font: 9pt "Segoe UI", sans-serif; color: #555; } }
+@page :first { @bottom-center { content: none; } }
+:root { --ink: #1a1a1a; --accent: #1f4e79; --muted: #5a6470; }
+html { font-size: 10.6pt; }
+body { font-family: Cambria, "Times New Roman", serif; color: var(--ink); line-height: 1.42; margin: 0;
+  text-align: justify; hyphens: auto; background: #fff; }
+p { margin: 0 0 0.62em 0; orphans: 3; widows: 3; }
+a { color: inherit; text-decoration: none; }
+a.ref { color: var(--accent); }
+h1, h2, h3, h4 { font-family: "Segoe UI", Calibri, sans-serif; color: var(--accent); text-align: left;
+  break-after: avoid; hyphens: none; }
+h1.chapter { font-size: 22pt; font-weight: 600; margin: 0 0 1.1em 0; padding-bottom: 0.35em;
+  border-bottom: 2px solid var(--accent); }
+.chnum { display: block; font-size: 11pt; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 0.25em; }
+section.chap, section.toc { break-before: page; }
+h2 { font-size: 14pt; font-weight: 600; margin: 1.35em 0 0.5em 0; }
+.secnum { display: inline-block; min-width: 2.6em; color: var(--muted); }
+h3 { font-size: 11.4pt; font-weight: 600; margin: 1.1em 0 0.35em 0; color: #2b2b2b; }
+ul, ol { margin: 0.2em 0 0.7em 0; padding-left: 1.5em; }
+li { margin-bottom: 0.22em; }
+img.im { display: inline-block; }
+.eq { position: relative; margin: 0.55em 0 0.75em 0; break-inside: avoid; }
+table.eqt { margin: 0 auto; border-collapse: collapse; }
+table.eqt td { padding: 0.12em 0; vertical-align: middle; }
+table.eqt td.l { text-align: right; padding-right: 0.15em; }
+table.eqt td.r { text-align: left; }
+table.eqt td.c { text-align: center; }
+.eqnum { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 10pt; color: #333; }
+.mat { display: inline-block; vertical-align: middle; margin: 0 0.25em; position: relative; }
+.mat table { border-collapse: separate; border-spacing: 0.55em 0.05em; border-left: 1.1px solid #222;
+  border-right: 1.1px solid #222; padding: 0.05em 0.1em; }
+.mat::before, .mat::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4px;
+  border-top: 1.1px solid #222; border-bottom: 1.1px solid #222; }
+.mat::before { left: 0; } .mat::after { right: 0; }
+.mat td { text-align: center; padding: 0.05em 0; }
+figure { margin: 1em 0 1.1em 0; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; }
+figcaption { font-size: 9.4pt; color: #333; margin-top: 0.35em; text-align: left; padding: 0 4%; line-height: 1.35; }
+.tbl { margin: 0.9em 0 1.1em 0; break-inside: avoid; }
+.tcap { font-size: 9.4pt; color: #333; margin-bottom: 0.35em; }
+.tbl table, table.plain { border-collapse: collapse; width: 100%; font-size: 9.4pt; line-height: 1.3; }
+.tbl th, .tbl td { border-bottom: 1px solid #c9d1da; padding: 0.28em 0.45em; text-align: left; vertical-align: top; }
+.tbl th { background: #e9eff5; color: #1f3550; font-family: "Segoe UI", sans-serif; font-weight: 600; font-size: 8.9pt; }
+.tbl td.n { text-align: right; white-space: nowrap; }
+.box { border-left: 4px solid var(--accent); background: #f2f6fa; padding: 0.55em 0.85em 0.35em 0.85em;
+  margin: 0.9em 0 1em 0; break-inside: avoid; }
+.box .boxhead { font-family: "Segoe UI", sans-serif; font-weight: 600; font-size: 9.6pt; color: var(--accent);
+  margin-bottom: 0.3em; text-transform: none; }
+.box.analogy { border-color: #2e7d32; background: #f1f8f1; } .box.analogy .boxhead { color: #2e7d32; }
+.box.example { border-color: #8a5a00; background: #fbf6ec; } .box.example .boxhead { color: #8a5a00; }
+.box.code { border-color: #5b3f8c; background: #f5f2fa; } .box.code .boxhead { color: #5b3f8c; }
+.box.warn { border-color: #b23b3b; background: #fbf1f1; } .box.warn .boxhead { color: #b23b3b; }
+code, pre { font-family: Consolas, "Courier New", monospace; font-size: 9pt; }
+pre { background: #f5f5f5; border: 1px solid #ddd; padding: 0.55em 0.75em; white-space: pre-wrap; text-align: left;
+  break-inside: avoid; line-height: 1.32; margin: 0.6em 0 0.9em 0; }
+.toc .t1 { margin-top: 0.55em; font-family: "Segoe UI", sans-serif; font-weight: 600; font-size: 10.6pt; }
+.toc .t2 { font-size: 9.9pt; margin-left: 2.2em; }
+.toc a { display: flex; align-items: baseline; }
+.toc .tn { min-width: 2.4em; color: var(--muted); }
+.toc .dots { flex: 1; border-bottom: 1px dotted #aaa; margin: 0 0.4em; transform: translateY(-0.25em); }
+.toc .tp { min-width: 1.6em; text-align: right; }
+.title { height: 250mm; display: flex; flex-direction: column; justify-content: center; text-align: left; }
+.title .kicker { font-family: "Segoe UI", sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
+  font-size: 10pt; }
+.title h1 { font-family: "Segoe UI", sans-serif; font-size: 30pt; color: var(--accent); margin: 0.2em 0 0.2em 0;
+  line-height: 1.12; font-weight: 600; }
+.title .sub { font-size: 14pt; color: #333; margin-bottom: 1.4em; }
+.title .meta { font-size: 10pt; color: var(--muted); border-top: 1px solid #c9d1da; padding-top: 0.8em; }
+.cols2 { columns: 2; column-gap: 2em; }
+.small { font-size: 9.3pt; }
+</style></head><body><section class="chap"><h1 id="ch-rigid" class="chapter"><span class="chnum">Chapter 3</span><span class="chtitle">Frames, attitude and rigid-body motion</span></h1>
+
+<p>Everything in this chapter is classical mechanics and will be familiar in spirit. The details that cause bugs are
+conventions: which frame a vector is expressed in, the order of rotations, and the handedness of the
+coordinate system. Unity uses a different convention from aerospace, so the chapter ends with an exact conversion.</p>
+
+<h2 id="sec-s-3-1"><span class="secnum">3.1</span>Frames</h2>
+<p>We use two right-handed frames (<a class="ref" href="#fig-frames">Figure 3.1</a>):</p>
+<ul>
+<li><b>World frame W (NED):</b> origin at a fixed point on the ground, <img class="im" src="eq/ba3b1f1aceb5113c.svg" style="width:13.00pt;height:8.00pt;vertical-align:-2.00pt" alt="x_W"> North, <img class="im" src="eq/361f970f0e8ff5dc.svg" style="width:13.00pt;height:9.00pt;vertical-align:-3.00pt" alt="y_W"> East, <img class="im" src="eq/ef09c120608b0bb4.svg" style="width:12.00pt;height:8.00pt;vertical-align:-2.00pt" alt="z_W">
+Down. Over a few kilometres the Earth is treated as flat and non-rotating. Gravity is <img class="im" src="eq/dce09c40044be6ca.svg" style="width:35.00pt;height:9.00pt;vertical-align:-3.00pt" alt="\mathbf{g} = g\,\mathbf{e}_3">,
+<img class="im" src="eq/9468c49d55bf4458.svg" style="width:62.00pt;height:14.00pt;vertical-align:-3.00pt" alt="g = 9.81\ \mathrm{m/s^2}">, with <img class="im" src="eq/16fedab26a5fd902.svg" style="width:61.00pt;height:13.00pt;vertical-align:-3.00pt" alt="\mathbf{e}_3 = (0,0,1)^T">.</li>
+<li><b>Body frame b (FRD):</b> attached to the airframe at its centre of mass, <img class="im" src="eq/dce86ed81565d685.svg" style="width:10.00pt;height:8.00pt;vertical-align:-2.00pt" alt="x_b"> forward, <img class="im" src="eq/090b5b8435f75695.svg" style="width:10.00pt;height:9.00pt;vertical-align:-3.00pt" alt="y_b"> right,
+<img class="im" src="eq/1bb1865e3dbfee96.svg" style="width:10.00pt;height:8.00pt;vertical-align:-2.00pt" alt="z_b"> down. Rotor thrust acts along <img class="im" src="eq/07e0a5c1695548f3.svg" style="width:18.00pt;height:8.00pt;vertical-align:-2.00pt" alt="-z_b">.</li>
+</ul>
+<figure id="fig-frames"><img src="../figs/f_frames.svg" style="width:96%"><figcaption><b>Figure 3.1.</b> World (NED) and body (FRD) frames, and Unity's left-handed Y-up frame. Thrust points
+along the negative body z axis, that is, "up" out of the top of the drone.</figcaption></figure>
+<p>The <b>rotation matrix</b> <img class="im" src="eq/e250daf5101ad25e.svg" style="width:47.00pt;height:12.00pt;vertical-align:-3.00pt" alt="R \in SO(3)"> maps body-frame components to world-frame components:
+<img class="im" src="eq/c5626cfe945c1b27.svg" style="width:44.00pt;height:10.00pt;vertical-align:-2.00pt" alt="\mathbf{v}_W = R\,\mathbf{v}_b">. Its columns are the body axes expressed in world coordinates, and
+<img class="im" src="eq/11df0efe394dacfd.svg" style="width:44.00pt;height:10.00pt;vertical-align:-0.00pt" alt="R^{-1} = R^T">.</p>
+
+<h2 id="sec-s-3-2"><span class="secnum">3.2</span>Euler angles</h2>
+<p>Aerospace uses the yaw–pitch–roll (Z–Y–X) sequence: rotate by yaw <img class="im" src="eq/098ae53e20674110.svg" style="width:7.00pt;height:9.00pt;vertical-align:-3.00pt" alt="\psi"> about <img class="im" src="eq/5cac7f3218964640.svg" style="width:5.00pt;height:7.00pt;vertical-align:-1.00pt" alt="z">, then pitch
+<img class="im" src="eq/14a20ff1a15effba.svg" style="width:6.00pt;height:10.00pt;vertical-align:-1.00pt" alt="\theta"> about the new <img class="im" src="eq/30e6df308ced877e.svg" style="width:6.00pt;height:9.00pt;vertical-align:-3.00pt" alt="y">, then roll <img class="im" src="eq/8bd6be31398afa9a.svg" style="width:8.00pt;height:12.00pt;vertical-align:-3.00pt" alt="\phi"> about the newest <img class="im" src="eq/25a814b28617251e.svg" style="width:6.00pt;height:7.00pt;vertical-align:-1.00pt" alt="x">. Writing <img class="im" src="eq/4e246c54c772fc94.svg" style="width:6.00pt;height:7.00pt;vertical-align:-1.00pt" alt="c"> for cos and
+<img class="im" src="eq/1016359ab4093af2.svg" style="width:5.00pt;height:7.00pt;vertical-align:-1.00pt" alt="s"> for sin:</p>
+<div class="eq" id="eq-Reuler"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/2d3c8594f070919c.svg" style="width:20.00pt;height:8.00pt;vertical-align:-0.00pt" alt="R ="><span class="mat"><table><tr><td><img class="dm" src="eq/86c0d607795e593c.svg" style="width:22.00pt;height:10.00pt;vertical-align:-4.00pt" alt="c_\theta c_\psi"></td><td><img class="dm" src="eq/e6d6b68e14b55563.svg" style="width:66.00pt;height:10.00pt;vertical-align:-4.00pt" alt="s_\phi s_\theta c_\psi - c_\phi s_\psi"></td><td><img class="dm" src="eq/90811e0993b6d953.svg" style="width:66.00pt;height:11.00pt;vertical-align:-4.00pt" alt="c_\phi s_\theta c_\psi + s_\phi s_\psi"></td></tr><tr><td><img class="dm" src="eq/7f6a329fd74627cb.svg" style="width:21.00pt;height:10.00pt;vertical-align:-4.00pt" alt="c_\theta s_\psi"></td><td><img class="dm" src="eq/07e710c87510f481.svg" style="width:66.00pt;height:11.00pt;vertical-align:-4.00pt" alt="s_\phi s_\theta s_\psi + c_\phi c_\psi"></td><td><img class="dm" src="eq/69c3424182bc7209.svg" style="width:66.00pt;height:10.00pt;vertical-align:-4.00pt" alt="c_\phi s_\theta s_\psi - s_\phi c_\psi"></td></tr><tr><td><img class="dm" src="eq/08b8b69f7e2170c8.svg" style="width:18.00pt;height:8.00pt;vertical-align:-2.00pt" alt="-s_\theta"></td><td><img class="dm" src="eq/4bf56335aa6ecb41.svg" style="width:21.00pt;height:10.00pt;vertical-align:-4.00pt" alt="s_\phi c_\theta"></td><td><img class="dm" src="eq/06398436991ff178.svg" style="width:22.00pt;height:10.00pt;vertical-align:-4.00pt" alt="c_\phi c_\theta"></td></tr></table></span></td></tr></table><span class="eqnum">(3.1)</span></div>
+<p>Positive roll lowers the right side, positive pitch raises the nose, positive yaw turns right. The body rates
+<img class="im" src="eq/1b88d496a1f99dde.svg" style="width:59.00pt;height:13.00pt;vertical-align:-3.00pt" alt="\boldsymbol{\omega} = (p, q, r)^T"> are related to Euler-angle rates by</p>
+<div class="eq" id="eq-eulerrates"><table class="eqt"><tr><td class="c" colspan="2"><span class="mat"><table><tr><td><img class="dm" src="eq/f020e146cd835cbb.svg" style="width:8.00pt;height:14.00pt;vertical-align:-3.00pt" alt="\dot\phi"></td></tr><tr><td><img class="dm" src="eq/517ba4f8cb210206.svg" style="width:6.00pt;height:12.00pt;vertical-align:-1.00pt" alt="\dot\theta"></td></tr><tr><td><img class="dm" src="eq/0745bd0e1157cd04.svg" style="width:9.00pt;height:12.00pt;vertical-align:-3.00pt" alt="\dot\psi"></td></tr></table></span><img class="dm" src="eq/6bb4030d138f6eab.svg" style="width:13.00pt;height:5.00pt;vertical-align:-0.00pt" alt="="><span class="mat"><table><tr><td><img class="dm" src="eq/b6cdb375976da6ab.svg" style="width:7.00pt;height:9.00pt;vertical-align:-0.00pt" alt="1"></td><td><img class="dm" src="eq/0fa134f1346dcdf4.svg" style="width:34.00pt;height:13.00pt;vertical-align:-4.00pt" alt="s_\phi \tan\theta"></td><td><img class="dm" src="eq/7aec5fabe8ed5bb1.svg" style="width:35.00pt;height:13.00pt;vertical-align:-4.00pt" alt="c_\phi \tan\theta"></td></tr><tr><td><img class="dm" src="eq/5dd4fae270042a9a.svg" style="width:7.00pt;height:10.00pt;vertical-align:-1.00pt" alt="0"></td><td><img class="dm" src="eq/8801beabcde8afee.svg" style="width:12.00pt;height:10.00pt;vertical-align:-4.00pt" alt="c_\phi"></td><td><img class="dm" src="eq/a59aa899c98ca9d5.svg" style="width:20.00pt;height:10.00pt;vertical-align:-4.00pt" alt="-s_\phi"></td></tr><tr><td><img class="dm" src="eq/5dd4fae270042a9a.svg" style="width:7.00pt;height:10.00pt;vertical-align:-1.00pt" alt="0"></td><td><img class="dm" src="eq/d28de74f7210034f.svg" style="width:25.00pt;height:13.00pt;vertical-align:-4.00pt" alt="s_\phi / c_\theta"></td><td><img class="dm" src="eq/4d7f6c5bfb0e744a.svg" style="width:26.00pt;height:13.00pt;vertical-align:-4.00pt" alt="c_\phi / c_\theta"></td></tr></table></span><span class="mat"><table><tr><td><img class="dm" src="eq/a2695ea771bd419f.svg" style="width:7.00pt;height:9.00pt;vertical-align:-3.00pt" alt="p"></td></tr><tr><td><img class="dm" src="eq/80af51d1c041ed6f.svg" style="width:7.00pt;height:9.00pt;vertical-align:-3.00pt" alt="q"></td></tr><tr><td><img class="dm" src="eq/f304378d1bdbc5cd.svg" style="width:5.00pt;height:6.00pt;vertical-align:-0.00pt" alt="r"></td></tr></table></span></td></tr></table><span class="eqnum">(3.2)</span></div>
+<div class="box warn"><div class="boxhead">Watch out</div>Equation <a class="ref" href="#eq-eulerrates">(3.2)</a> is singular at <img class="im" src="eq/90bca573d52643aa.svg" style="width:46.00pt;height:11.00pt;vertical-align:-2.00pt" alt="\theta = \pm 90^\circ"> (gimbal lock). A drone
+that flips or dives steeply will hit it. Integrate attitude with quaternions and use Euler angles only for display,
+logging and as human-friendly setpoints.</div>
+
+<h2 id="sec-s-3-3"><span class="secnum">3.3</span>Quaternions</h2>
+<p>A unit quaternion <img class="im" src="eq/30f4163a4ba963ca.svg" style="width:53.00pt;height:12.00pt;vertical-align:-3.00pt" alt="q = (q_w, \mathbf{q}_v)"> with <img class="im" src="eq/774020885fc27ce3.svg" style="width:68.00pt;height:14.00pt;vertical-align:-4.00pt" alt="q_w^2 + \|\mathbf{q}_v\|^2 = 1"> represents a rotation
+by angle <img class="im" src="eq/8feebef4fcff7f81.svg" style="width:7.00pt;height:10.00pt;vertical-align:-1.00pt" alt="\vartheta"> about unit axis <img class="im" src="eq/82d3fefa07eb9c36.svg" style="width:7.00pt;height:6.00pt;vertical-align:-0.00pt" alt="\mathbf{n}">:</p>
+<div class="eq" id="eq-quatdef"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/eeaa7870059f0153.svg" style="width:130.00pt;height:21.00pt;vertical-align:-8.00pt" alt="q_w = \cos\dfrac{\vartheta}{2}, \qquad \mathbf{q}_v = \mathbf{n}\,\sin\dfrac{\vartheta}{2}"></td></tr></table><span class="eqnum">(3.3)</span></div>
+<p>The Hamilton product of two quaternions is</p>
+<div class="eq" id="eq-quatprod"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/d2440b541330f44e.svg" style="width:232.00pt;height:12.00pt;vertical-align:-3.00pt" alt="p \otimes q = \left(p_w q_w - \mathbf{p}_v\cdot\mathbf{q}_v,\ \ p_w \mathbf{q}_v + q_w \mathbf{p}_v + \mathbf{p}_v \times \mathbf{q}_v\right)"></td></tr></table><span class="eqnum">(3.4)</span></div>
+<p>and the attitude kinematics, with <img class="im" src="eq/fb018e8e3a7b60ca.svg" style="width:9.00pt;height:7.00pt;vertical-align:-1.00pt" alt="\boldsymbol{\omega}"> in body coordinates, are</p>
+<div class="eq" id="eq-quatkin"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/16868abb52b086ce.svg" style="width:80.00pt;height:21.00pt;vertical-align:-8.00pt" alt="\dot q = \dfrac{1}{2}\, q \otimes (0,\ \boldsymbol{\omega})"></td></tr></table><span class="eqnum">(3.5)</span></div>
+<p>This equation is linear in <img class="im" src="eq/bbb59e6203411bc0.svg" style="width:6.00pt;height:9.00pt;vertical-align:-3.00pt" alt="q"> and has no singularity. Numerical integration slowly breaks the unit norm, so
+renormalise after every step: <img class="im" src="eq/dac229d448ea820d.svg" style="width:47.00pt;height:12.00pt;vertical-align:-3.00pt" alt="q \leftarrow q/\|q\|">. The rotation matrix follows from</p>
+<div class="eq" id="eq-quat2R"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/9421493f6fdef746.svg" style="width:35.00pt;height:12.00pt;vertical-align:-3.00pt" alt="R(q) ="><span class="mat"><table><tr><td><img class="dm" src="eq/1aea0d0841b02410.svg" style="width:69.00pt;height:15.00pt;vertical-align:-5.00pt" alt="1 - 2(q_y^2 + q_z^2)"></td><td><img class="dm" src="eq/af3d4447016606a3.svg" style="width:71.00pt;height:13.00pt;vertical-align:-4.00pt" alt="2(q_x q_y - q_w q_z)"></td><td><img class="dm" src="eq/07612a88fac5518e.svg" style="width:71.00pt;height:13.00pt;vertical-align:-4.00pt" alt="2(q_x q_z + q_w q_y)"></td></tr><tr><td><img class="dm" src="eq/0422276ce5701f96.svg" style="width:71.00pt;height:13.00pt;vertical-align:-4.00pt" alt="2(q_x q_y + q_w q_z)"></td><td><img class="dm" src="eq/cd9bf7792b16888f.svg" style="width:69.00pt;height:14.00pt;vertical-align:-4.00pt" alt="1 - 2(q_x^2 + q_z^2)"></td><td><img class="dm" src="eq/02584e8991349d6d.svg" style="width:71.00pt;height:13.00pt;vertical-align:-4.00pt" alt="2(q_y q_z - q_w q_x)"></td></tr><tr><td><img class="dm" src="eq/8ea686b0fb092970.svg" style="width:71.00pt;height:13.00pt;vertical-align:-4.00pt" alt="2(q_x q_z - q_w q_y)"></td><td><img class="dm" src="eq/5f0a35a7d1c5115a.svg" style="width:71.00pt;height:13.00pt;vertical-align:-4.00pt" alt="2(q_y q_z + q_w q_x)"></td><td><img class="dm" src="eq/d0b97b26f688a109.svg" style="width:69.00pt;height:15.00pt;vertical-align:-5.00pt" alt="1 - 2(q_x^2 + q_y^2)"></td></tr></table></span></td></tr></table><span class="eqnum">(3.6)</span></div>
+<p>A drone's attitude can also be integrated exactly over one step with constant rate: <img class="im" src="eq/2b839686e110543c.svg" style="width:168.00pt;height:19.00pt;vertical-align:-7.00pt" alt="q_{k+1} = q_k \otimes (\cos\frac{\|\boldsymbol{\omega}\|\Delta t}{2},\ \frac{\boldsymbol{\omega}}{\|\boldsymbol{\omega}\|}\sin\frac{\|\boldsymbol{\omega}\|\Delta t}{2})">.
+This is the preferred update inside an RK4 or semi-implicit scheme (Chapter 12).</p>
+
+<h2 id="sec-s-3-4"><span class="secnum">3.4</span>Newton–Euler equations</h2>
+<p>The airframe is a rigid body of mass <img class="im" src="eq/ec4232239a20effa.svg" style="width:9.00pt;height:7.00pt;vertical-align:-1.00pt" alt="m"> and inertia matrix <img class="im" src="eq/ed4d817aa769dbd1.svg" style="width:6.00pt;height:9.00pt;vertical-align:-1.00pt" alt="J"> (body frame, about the centre of mass).
+Let <img class="im" src="eq/c915f35b275e6b33.svg" style="width:7.00pt;height:9.00pt;vertical-align:-3.00pt" alt="\mathbf{p}"> and <img class="im" src="eq/2863637439d524ea.svg" style="width:6.00pt;height:7.00pt;vertical-align:-1.00pt" alt="\mathbf{v}"> be position and velocity in W, and let <img class="im" src="eq/a887f985149f9831.svg" style="width:9.00pt;height:11.00pt;vertical-align:-2.00pt" alt="\mathbf{f}_b"> and
+<img class="im" src="eq/db101d8d5417237d.svg" style="width:10.00pt;height:8.00pt;vertical-align:-2.00pt" alt="\boldsymbol{\tau}_b"> be the total aerodynamic and propulsive force and moment in body coordinates. Then:</p>
+<div class="eq" id="eq-newtoneuler"><table class="eqt"><tr><td class="l"><img class="dm" src="eq/c68515501a8138fe.svg" style="width:7.00pt;height:12.00pt;vertical-align:-3.00pt" alt="\dot{\mathbf{p}}"></td><td class="r"><img class="dm" src="eq/522e6abd6fea563a.svg" style="width:19.00pt;height:7.00pt;vertical-align:-1.00pt" alt="= \mathbf{v}"></td></tr><tr><td class="l"><img class="dm" src="eq/24866ea2ef3d03fd.svg" style="width:17.00pt;height:10.00pt;vertical-align:-1.00pt" alt="m\,\dot{\mathbf{v}}"></td><td class="r"><img class="dm" src="eq/67915adb6cb1b35b.svg" style="width:70.00pt;height:12.00pt;vertical-align:-3.00pt" alt="= m g\,\mathbf{e}_3 + R\,\mathbf{f}_b"></td></tr><tr><td class="l"><img class="dm" src="eq/ec9f1dab7db2b053.svg" style="width:7.00pt;height:12.00pt;vertical-align:-3.00pt" alt="\dot q"></td><td class="r"><img class="dm" src="eq/ab2b211b83d03186.svg" style="width:70.00pt;height:21.00pt;vertical-align:-8.00pt" alt="= \dfrac{1}{2}\, q\otimes(0,\boldsymbol{\omega})"></td></tr><tr><td class="l"><img class="dm" src="eq/be49e03e19ab4b52.svg" style="width:17.00pt;height:10.00pt;vertical-align:-1.00pt" alt="J\,\dot{\boldsymbol{\omega}}"></td><td class="r"><img class="dm" src="eq/e602b9c4cefaca81.svg" style="width:70.00pt;height:10.00pt;vertical-align:-2.00pt" alt="= \boldsymbol{\tau}_b - \boldsymbol{\omega}\times J\boldsymbol{\omega}"></td></tr></table><span class="eqnum">(3.7)</span></div>
+<p>The term <img class="im" src="eq/ef4d98a7d4b96ef5.svg" style="width:34.00pt;height:9.00pt;vertical-align:-1.00pt" alt="\boldsymbol{\omega}\times J\boldsymbol{\omega}"> couples the axes when the drone rotates about more
+than one axis at once. For a symmetric multirotor, <img class="im" src="eq/ed4d817aa769dbd1.svg" style="width:6.00pt;height:9.00pt;vertical-align:-1.00pt" alt="J"> is nearly diagonal,
+<img class="im" src="eq/f7dd7efae4b6eb29.svg" style="width:81.00pt;height:13.00pt;vertical-align:-4.00pt" alt="J = \mathrm{diag}(J_x, J_y, J_z)"> with <img class="im" src="eq/3419c2224e5e739d.svg" style="width:51.00pt;height:12.00pt;vertical-align:-4.00pt" alt="J_z \approx J_x + J_y"> (a flat mass distribution).</p>
+<p><b>Spinning rotors add gyroscopic torque.</b> Each rotor carries angular momentum <img class="im" src="eq/9463843b167c6880.svg" style="width:20.00pt;height:10.00pt;vertical-align:-2.00pt" alt="J_r \omega_i"> along
+<img class="im" src="eq/771a37292152e572.svg" style="width:18.00pt;height:9.00pt;vertical-align:-2.00pt" alt="\mp\mathbf{e}_3">. When the body rotates, the rotors' momentum vectors are dragged around with it, and the
+reaction is</p>
+<div class="eq" id="eq-gyro"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/42a417490768c5cd.svg" style="width:239.00pt;height:22.00pt;vertical-align:-12.00pt" alt="\boldsymbol{\tau}_{gyro} = -\boldsymbol{\omega}\times\left(\sum_i s_i J_r \omega_i\right)\mathbf{e}_3, \qquad \tau_{z,acc} = -\sum_i s_i J_r \dot\omega_i"></td></tr></table><span class="eqnum">(3.8)</span></div>
+<p>where <img class="im" src="eq/95384f9d82c996a1.svg" style="width:36.00pt;height:11.00pt;vertical-align:-2.00pt" alt="s_i = +1"> for a rotor spinning counter-clockwise seen from above and <img class="im" src="eq/fa14a5848743e930.svg" style="width:14.00pt;height:9.00pt;vertical-align:-0.00pt" alt="-1"> for clockwise. The
+second term is the yaw reaction to <i>accelerating</i> a rotor. On a balanced quad the gyroscopic terms nearly cancel,
+because rotors turn in pairs. They matter during aggressive manoeuvres and when one rotor fails.</p>
+
+<div class="box example"><div class="boxhead">Worked example: inertia of the Q10</div>Approximate the Q10 as four 70 g motor-plus-propeller masses at
+<img class="im" src="eq/06c7d365f6b26c2d.svg" style="width:44.00pt;height:10.00pt;vertical-align:-1.00pt" alt="d = 0.152"> m from the centre on each axis (arm 0.215 m at 45°) plus a 2.1 kg central body about 0.20 × 0.10 × 0.08 m.
+The motors contribute <img class="im" src="eq/467c4d8cdbe6d1ce.svg" style="width:144.00pt;height:14.00pt;vertical-align:-3.00pt" alt="4 \cdot 0.07 \cdot 0.152^2 = 0.0065\ \mathrm{kg\,m^2}"> to <img class="im" src="eq/68ebbce040f96339.svg" style="width:10.00pt;height:10.00pt;vertical-align:-2.00pt" alt="J_x"> and twice that to
+<img class="im" src="eq/0eab463bc1903c65.svg" style="width:9.00pt;height:11.00pt;vertical-align:-3.00pt" alt="J_z">. The body adds about 0.003–0.008. Allowing for wiring and the battery offset, use
+<img class="im" src="eq/7b904181a5a89601.svg" style="width:162.00pt;height:14.00pt;vertical-align:-3.00pt" alt="J = \mathrm{diag}(0.025, 0.025, 0.045)\ \mathrm{kg\,m^2}">. For simulation, ±30 % on inertia changes
+controller tuning but not the overall behaviour. Measure it with a bifilar pendulum if a real airframe exists.</div>
+
+<h2 id="sec-s-3-5"><span class="secnum">3.5</span>Forces we still need</h2>
+<p>Equation <a class="ref" href="#eq-newtoneuler">(3.7)</a> is complete once <img class="im" src="eq/a887f985149f9831.svg" style="width:9.00pt;height:11.00pt;vertical-align:-2.00pt" alt="\mathbf{f}_b"> and <img class="im" src="eq/db101d8d5417237d.svg" style="width:10.00pt;height:8.00pt;vertical-align:-2.00pt" alt="\boldsymbol{\tau}_b"> are known.
+Chapters 4–6 supply them: rotor thrust and torque (Chapter 4), how fast the rotors turn (Chapter 5), how thrusts
+combine into body forces and moments plus airframe drag (Chapter 6). The air velocity that every aerodynamic model
+uses is the drone's velocity <i>relative to the moving air</i>:</p>
+<div class="eq" id="eq-airvel"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/1b217a998acbbcca.svg" style="width:154.00pt;height:13.00pt;vertical-align:-3.00pt" alt="\mathbf{v}_a = \mathbf{v} - \mathbf{w}(\mathbf{p}, t), \qquad \mathbf{v}_{a,b} = R^T \mathbf{v}_a"></td></tr></table><span class="eqnum">(3.9)</span></div>
+<p>where <img class="im" src="eq/db2f1d93d6069676.svg" style="width:9.00pt;height:7.00pt;vertical-align:-1.00pt" alt="\mathbf{w}"> is the local wind (mean plus gusts, Chapter 9).</p>
+
+<h2 id="sec-s-3-6"><span class="secnum">3.6</span>Converting to Unity</h2>
+<p>Unity is <b>left-handed with Y up</b>. With Unity <img class="im" src="eq/25a814b28617251e.svg" style="width:6.00pt;height:7.00pt;vertical-align:-1.00pt" alt="x"> = East, <img class="im" src="eq/30e6df308ced877e.svg" style="width:6.00pt;height:9.00pt;vertical-align:-3.00pt" alt="y"> = Up, <img class="im" src="eq/5cac7f3218964640.svg" style="width:5.00pt;height:7.00pt;vertical-align:-1.00pt" alt="z"> = North, the
+conversion from NED is the matrix</p>
+<div class="eq" id="eq-Munity"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/ffff9e99a7b2d29f.svg" style="width:23.00pt;height:8.00pt;vertical-align:-0.00pt" alt="M ="><span class="mat"><table><tr><td><img class="dm" src="eq/5dd4fae270042a9a.svg" style="width:7.00pt;height:10.00pt;vertical-align:-1.00pt" alt="0"></td><td><img class="dm" src="eq/b6cdb375976da6ab.svg" style="width:7.00pt;height:9.00pt;vertical-align:-0.00pt" alt="1"></td><td><img class="dm" src="eq/5dd4fae270042a9a.svg" style="width:7.00pt;height:10.00pt;vertical-align:-1.00pt" alt="0"></td></tr><tr><td><img class="dm" src="eq/5dd4fae270042a9a.svg" style="width:7.00pt;height:10.00pt;vertical-align:-1.00pt" alt="0"></td><td><img class="dm" src="eq/5dd4fae270042a9a.svg" style="width:7.00pt;height:10.00pt;vertical-align:-1.00pt" alt="0"></td><td><img class="dm" src="eq/e5080bfa0e59ea49.svg" style="width:15.00pt;height:9.00pt;vertical-align:-0.00pt" alt="-1"></td></tr><tr><td><img class="dm" src="eq/b6cdb375976da6ab.svg" style="width:7.00pt;height:9.00pt;vertical-align:-0.00pt" alt="1"></td><td><img class="dm" src="eq/5dd4fae270042a9a.svg" style="width:7.00pt;height:10.00pt;vertical-align:-1.00pt" alt="0"></td><td><img class="dm" src="eq/5dd4fae270042a9a.svg" style="width:7.00pt;height:10.00pt;vertical-align:-1.00pt" alt="0"></td></tr></table></span><img class="dm" src="eq/29f7848385c3431b.svg" style="width:172.00pt;height:12.00pt;vertical-align:-3.00pt" alt=", \qquad \mathbf{p}_U = M\,\mathbf{p}_{NED} = (p_E,\ -p_D,\ p_N)"></td></tr></table><span class="eqnum">(3.10)</span></div>
+<p>The same matrix maps the FRD body axes to Unity's local axes (right, up, forward). Because <img class="im" src="eq/94228f7c1b12f81a.svg" style="width:54.00pt;height:10.00pt;vertical-align:-1.00pt" alt="\det M = -1">, the
+mirroring reverses the sense of rotation: a rotation by <img class="im" src="eq/8feebef4fcff7f81.svg" style="width:7.00pt;height:10.00pt;vertical-align:-1.00pt" alt="\vartheta"> about axis <img class="im" src="eq/82d3fefa07eb9c36.svg" style="width:7.00pt;height:6.00pt;vertical-align:-0.00pt" alt="\mathbf{n}"> in NED becomes a
+rotation by <img class="im" src="eq/4440f878cd3ddbcf.svg" style="width:15.00pt;height:10.00pt;vertical-align:-1.00pt" alt="-\vartheta"> about <img class="im" src="eq/2326152db9c1e89e.svg" style="width:17.00pt;height:8.00pt;vertical-align:-0.00pt" alt="M\mathbf{n}"> in the right-handed formula Unity uses internally. Hence</p>
+<div class="eq" id="eq-quatunity"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/b30208c66ca1899a.svg" style="width:283.00pt;height:13.00pt;vertical-align:-4.00pt" alt="q_U = \left(q_w,\ -M\mathbf{q}_v\right) \quad\Rightarrow\quad (x, y, z, w)_U = (-q_y,\ q_z,\ -q_x,\ q_w)"></td></tr></table><span class="eqnum">(3.11)</span></div>
+<div class="box code"><div class="boxhead">In the PATR code</div>Write the conversion once, in the viewer only, and unit-test it: a pure +90° yaw in NED (turn from North
+to East) must make the Unity object face +x; a positive pitch must raise the object's nose (+y); a positive roll must
+lower its right side. Keep the Core in NED/FRD so that it matches the literature and flight-controller code.</div>
+</section></body></html>

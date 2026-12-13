@@ -1,0 +1,43 @@
+<chapter id="appendix" title="Symbols and references" nonum>
+
+<h3>Principal symbols</h3>
+<div class="tbl"><table>
+<tr><th>Symbol</th><th>Meaning</th><th>Unit</th><th>Symbol</th><th>Meaning</th><th>Unit</th></tr>
+<tr><td><m>\rho</m></td><td>air density</td><td>kg/m³</td><td><m>R</m></td><td>rotation matrix; rotor radius; rain rate; resistance (by context)</td><td>–</td></tr>
+<tr><td><m>q = \frac{1}{2}\rho V^2</m></td><td>dynamic pressure</td><td>Pa</td><td><m>q</m></td><td>attitude quaternion (in Ch. 3, 7)</td><td>–</td></tr>
+<tr><td><m>V, V_a</m></td><td>speed, airspeed</td><td>m/s</td><td><m>\mathbf{w}</m></td><td>wind velocity</td><td>m/s</td></tr>
+<tr><td><m>\alpha</m></td><td>angle of attack</td><td>rad</td><td><m>\phi, \theta, \psi</m></td><td>roll, pitch, yaw (or inflow angle φ, blade pitch θ)</td><td>rad</td></tr>
+<tr><td><m>C_L, C_D</m></td><td>lift, drag coefficients</td><td>–</td><td><m>C_T, C_P</m></td><td>thrust, power coefficients (propeller form)</td><td>–</td></tr>
+<tr><td><m>T, Q</m></td><td>rotor thrust, torque</td><td>N, N·m</td><td><m>k_T, k_Q</m></td><td>thrust and torque constants</td><td>N·s², N·m·s²</td></tr>
+<tr><td><m>v_i, v_h</m></td><td>induced velocity, its hover value</td><td>m/s</td><td><m>\lambda, \mu</m></td><td>inflow ratio, advance ratio (rotor)</td><td>–</td></tr>
+<tr><td><m>\omega</m></td><td>rotor speed</td><td>rad/s</td><td><m>\boldsymbol{\omega}</m></td><td>body angular rate</td><td>rad/s</td></tr>
+<tr><td><m>\sigma</m></td><td>rotor solidity; standard deviation</td><td>–</td><td><m>\sigma_{ext}</m></td><td>extinction coefficient</td><td>1/m</td></tr>
+<tr><td><m>K_v, K_e, K_t</m></td><td>motor speed, back-EMF, torque constants</td><td>rpm/V, V·s, N·m/A</td><td><m>\tau_m</m></td><td>motor time constant</td><td>s</td></tr>
+<tr><td><m>s, V_{oc}</m></td><td>state of charge, open-circuit voltage</td><td>–, V</td><td><m>R_0, R_1, C_1</m></td><td>battery circuit elements</td><td>Ω, F</td></tr>
+<tr><td><m>J</m></td><td>inertia matrix; advance ratio J = V/(nD)</td><td>kg·m²; –</td><td><m>B</m></td><td>mixer (allocation) matrix</td><td>–</td></tr>
+<tr><td><m>N(D), \Lambda</m></td><td>drop-size distribution, its slope</td><td>m⁻³mm⁻¹, mm⁻¹</td><td><m>v_t</m></td><td>drop terminal velocity</td><td>m/s</td></tr>
+<tr><td><m>\gamma_R</m></td><td>rain specific attenuation</td><td>dB/km</td><td><m>L_u, \sigma_u</m></td><td>Dryden length scale, intensity</td><td>m, m/s</td></tr>
+</table></div>
+
+<h3>References</h3>
+<ol class="small">
+<li>J. G. Leishman, <i>Principles of Helicopter Aerodynamics</i>, 2nd ed., Cambridge University Press, 2006. Momentum theory, BEMT, vortex ring state, ground effect.</li>
+<li>R. Mahony, V. Kumar, P. Corke, "Multirotor aerial vehicles: modeling, estimation, and control of quadrotor", <i>IEEE Robotics &amp; Automation Magazine</i>, 19(3), 2012. Rotor drag and multirotor dynamics.</li>
+<li>P. Pounds, R. Mahony, P. Corke, "Modelling and control of a large quadrotor robot", <i>Control Engineering Practice</i>, 18(7), 2010.</li>
+<li>Q. Quan, <i>Introduction to Multicopter Design and Control</i>, Springer, 2017. Propulsion modelling, endurance, control allocation.</li>
+<li>T. Lee, M. Leok, N. H. McClamroch, "Geometric tracking control of a quadrotor UAV on SE(3)", <i>49th IEEE Conference on Decision and Control</i>, 2010.</li>
+<li>R. W. Beard, T. W. McLain, <i>Small Unmanned Aircraft: Theory and Practice</i>, Princeton University Press, 2012. Fixed-wing models, autopilots, path following.</li>
+<li>B. L. Stevens, F. L. Lewis, E. N. Johnson, <i>Aircraft Control and Simulation</i>, 3rd ed., Wiley, 2015. Rigid-body equations, atmosphere, turbulence.</li>
+<li>S. Park, J. Deyst, J. P. How, "A new nonlinear guidance logic for trajectory tracking", <i>AIAA Guidance, Navigation and Control Conference</i>, 2004.</li>
+<li>J. B. Brandt, M. S. Selig, "Propeller performance data at low Reynolds numbers", AIAA 2011-1255, 2011 (UIUC propeller database).</li>
+<li>I. C. Cheeseman, W. E. Bennett, "The effect of the ground on a helicopter rotor in forward flight", ARC R&amp;M 3021, 1955.</li>
+<li>G. L. Plett, <i>Battery Management Systems, Vol. 1: Battery Modeling</i>, Artech House, 2015.</li>
+<li>U.S. Department of Defense, MIL-F-8785C, <i>Flying Qualities of Piloted Airplanes</i>, 1980; MIL-HDBK-1797, 1997. Dryden turbulence model.</li>
+<li>J. S. Marshall, W. McK. Palmer, "The distribution of raindrops with size", <i>Journal of Meteorology</i>, 5, 1948.</li>
+<li>D. Atlas, R. C. Srivastava, R. S. Sekhon, "Doppler radar characteristics of precipitation at vertical incidence", <i>Reviews of Geophysics and Space Physics</i>, 11(1), 1973.</li>
+<li>ITU-R Recommendation P.838-3, <i>Specific attenuation model for rain for use in prediction methods</i>, 2005.</li>
+<li>H. Koschmieder, "Theorie der horizontalen Sichtweite", <i>Beiträge zur Physik der freien Atmosphäre</i>, 12, 1924.</li>
+<li>J. C. Butcher, <i>Numerical Methods for Ordinary Differential Equations</i>, 3rd ed., Wiley, 2016.</li>
+<li>PX4 Autopilot documentation: airframe geometry and motor numbering, multicopter and fixed-wing controllers (docs.px4.io).</li>
+</ol>
+</chapter>

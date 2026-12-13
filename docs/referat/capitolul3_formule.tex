@@ -1,0 +1,718 @@
+% =====================================================================
+%  Capitolul 3 - Modelarea fizica si cinematica dronelor
+%  Document de formule si calcule (PATR - simulator de drone)
+%  Compilare: pdflatex capitolul3_formule.tex   (de doua ori, pentru referinte)
+% =====================================================================
+\documentclass[a4paper,11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[romanian]{babel}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{enumitem}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage[hidelinks]{hyperref}
+
+\numberwithin{equation}{section}
+
+\theoremstyle{plain}
+\newtheorem{lema}{Lema}
+\theoremstyle{definition}
+\newtheorem{exemplu}{Exemplu}
+\theoremstyle{remark}
+\newtheorem{obs}{Observație}
+
+% ---- operatori si unitati --------------------------------------------
+\DeclareMathOperator{\clamp}{clamp}
+\DeclareMathOperator{\atandoi}{atan2}
+\newcommand{\Smooth}{\operatorname{Smooth}}
+\newcommand{\Ground}{\operatorname{Ground}}
+\newcommand{\AGL}{\mathrm{AGL}}
+\newcommand{\um}{\,\mathrm{m}}
+\newcommand{\us}{\,\mathrm{s}}
+\newcommand{\ums}{\,\mathrm{m/s}}
+\newcommand{\umss}{\,\mathrm{m/s^2}}
+\newcommand{\ud}{^{\circ}}
+\newcommand{\vect}[1]{\mathbf{#1}}
+
+\title{Capitolul 3\\[2pt]\large Modelarea fizică și cinematica dronelor\\[2pt]\normalsize Formule, demonstrații și calcule numerice}
+\author{Proiect PATR -- simulator de drone}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================
+\section{Principiul modelului}
+% =====================================================================
+
+Modelul este \emph{cinematic}: poziția fiecărei drone este o funcție de timp
+stabilită înainte de rulare,
+\begin{equation}
+  \vect{p}_i(t) = \bigl(x_i(t),\, z_i(t),\, \AGL_i(t)\bigr),
+\end{equation}
+iar simularea nu integrează forțe, masă, tracțiune sau consum de baterie.
+Planificatorul de canale radio și inamicul decid ce se întâmplă cu o dronă
+(legătură pierdută, doborâre), dar nu îi modifică traiectoria.
+
+\textbf{De ce este suficient.} Obiectul studiat este planificarea celor $M$
+canale pentru $N$ drone ($M<N$). Fizica zborului intervine doar prin trei
+efecte: poziția dronei la un moment dat (acoperire radio, vizibilitate pentru
+inamic, geometria imaginilor), momentul sosirii la țintă (lovirea simultană) și
+momentul în care drona încetează să zboare. Un avantaj suplimentar este
+determinismul: aceeași sămânță dă același rezultat, iar rulările Monte Carlo
+sunt rapide.
+
+\subsection*{Notații principale}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Simbol & Semnificație & Unitate \\
+\midrule
+$x,\,z$ & coordonate orizontale (est, nord) & m \\
+$y$ & înălțime absolută & m \\
+$\AGL$ & înălțime deasupra solului & m \\
+$\Ground(x,z)$ & înălțimea terenului & m \\
+$t$ & timpul de simulare & s \\
+$T_l,\,T_a$ & momentul lansării, momentul sosirii (Kamikaze) & s \\
+$\vect{P}_s,\,\vect{P}_a$ & punctul de lansare, punctul de țintire & m \\
+$C,\,A$ & înălțime de croazieră, înălțime de impact & m \\
+$R,\,H,\,v$ & raza, înălțimea și viteza orbitei (Recon) & m, m, m/s \\
+$\omega$ & viteza unghiulară pe orbită & rad/s \\
+$t_{os}$ & momentul intrării pe orbită & s \\
+$g$ & accelerația gravitațională, $9{,}81$ & m/s$^2$ \\
+$\psi,\ \varphi_b,\ \gamma,\ \theta$ & azimut, înclinare laterală, unghi de traiectorie, tangaj & rad sau $^\circ$ \\
+$\tau$ & timpul scurs de la pierderea legăturii & s \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Sistemul de coordonate: $x$ spre est, $z$ spre nord, $y$ în sus; stația de
+control la sol (GCS) este în origine, iar ținta în $(X_T,Z_T)=(0,\,700)\um$.
+
+% =====================================================================
+\section{Teren și înălțime deasupra solului}
+% =====================================================================
+
+Drona își păstrează înălțimea \emph{deasupra solului}, nu o înălțime absolută:
+\begin{equation}
+  y(t) = \Ground\bigl(x(t),z(t)\bigr) + \AGL(t).
+  \label{eq:agl}
+\end{equation}
+Drona urmărește deci relieful, iar aceeași funcție $\Ground$ intervine la
+verificarea liniei de vedere (legături radio, linii de tragere).
+
+\subsection{Funcția de netezire}
+
+\begin{equation}
+  \Smooth(e_0,e_1,x) = 3u^2-2u^3,
+  \qquad
+  u = \clamp\!\Bigl(\frac{x-e_0}{e_1-e_0},\,0,\,1\Bigr).
+  \label{eq:smooth}
+\end{equation}
+
+\begin{lema}\label{lema:smooth}
+Fie $S(u)=3u^2-2u^3$ pe $[0,1]$. Atunci
+(i) $S(0)=0$, $S(1)=1$;
+(ii) $S'(u)=6u(1-u)\ge 0$, deci $S$ este crescătoare;
+(iii) $S'(0)=S'(1)=0$;
+(iv) $\max S' = S'(1/2)=3/2$;
+(v) $S(1-u)=1-S(u)$ (simetrie față de punctul $(1/2,1/2)$).
+\end{lema}
+
+\begin{proof}
+(i) $S(0)=0$ și $S(1)=3-2=1$. (ii) Derivând, $S'(u)=6u-6u^2=6u(1-u)$, nenegativ
+pe $[0,1]$. (iii) rezultă din forma factorizată. (iv) $S''(u)=6-12u=0$ pentru
+$u=1/2$, iar $S'(1/2)=6\cdot\tfrac12\cdot\tfrac12=\tfrac32$. (v) $S(1-u)=3(1-u)^2-2(1-u)^3
+= (1-u)^2\bigl(3-2(1-u)\bigr)=(1-u)^2(1+2u)=1-3u^2+2u^3=1-S(u)$.
+\end{proof}
+
+Pe domeniul original, prin schimbarea de variabilă $u=(x-e_0)/(e_1-e_0)$:
+\begin{equation}
+  \frac{\mathrm{d}}{\mathrm{d}x}\Smooth(e_0,e_1,x)=\frac{6u(1-u)}{e_1-e_0},
+  \qquad
+  \max_x\frac{\mathrm{d}}{\mathrm{d}x}\Smooth=\frac{3}{2(e_1-e_0)}.
+\end{equation}
+Derivata nulă la capete face ca viteza verticală să nu aibă salturi la trecerea
+dintre faze (urcare $\to$ croazieră $\to$ plonjare).
+
+% =====================================================================
+\section{Traiectorii pe puncte de trecere}
+% =====================================================================
+
+Releele și dronele de logistică urmează o listă de puncte de trecere
+$(T_k,\,x_k,\,z_k,\,\AGL_k)$, $k=0,\dots,n$, cu $T_0<T_1<\dots<T_n$.
+Pentru un moment $t$ se determină indicele $i$ astfel încât $T_i\le t<T_{i+1}$ și
+\begin{equation}
+  \lambda = \frac{t-T_i}{T_{i+1}-T_i},
+  \qquad
+  \begin{pmatrix}x\\ z\\ \AGL\end{pmatrix}
+  = (1-\lambda)\begin{pmatrix}x_i\\ z_i\\ \AGL_i\end{pmatrix}
+  + \lambda \begin{pmatrix}x_{i+1}\\ z_{i+1}\\ \AGL_{i+1}\end{pmatrix}.
+  \label{eq:waypoint}
+\end{equation}
+Pentru $t\ge T_n$ drona rămâne în ultimul punct (staționare). Drona este
+considerată în zbor doar dacă $\AGL>0{,}5\um$ (pe sol nu este vizibilă
+inamicului).
+
+Viteza orizontală pe segmentul $i$ este constantă:
+\begin{equation}
+  v_i = \frac{\sqrt{(x_{i+1}-x_i)^2+(z_{i+1}-z_i)^2}}{T_{i+1}-T_i}.
+\end{equation}
+
+% =====================================================================
+\section{Drona Kamikaze}
+% =====================================================================
+
+\subsection{Modelul zborului}
+
+Drona așteaptă pe sol, apoi zboară în linie dreaptă spre punctul de țintire
+$\vect{P}_a=(x_a,z_a)$, dintr-un punct de lansare $\vect{P}_s=(x_s,z_s)$.
+Progresul zborului este
+\begin{equation}
+  f(t)=\clamp\!\Bigl(\frac{t-T_l}{T_a-T_l},\,0,\,1\Bigr),
+\end{equation}
+iar poziția orizontală, o interpolare liniară:
+\begin{equation}
+  x(f)=x_s+(x_a-x_s)\,f,\qquad z(f)=z_s+(z_a-z_s)\,f.
+\end{equation}
+Înălțimea deasupra solului are trei componente (urcare, croazieră, plonjare):
+\begin{align}
+  \mathrm{cruise}(f) &= C\cdot\Smooth(0,\,0{,}07,\,f),\\
+  \mathrm{dive}(f)   &= \bigl[\Smooth(0{,}86,\,1,\,f)\bigr]^{1{,}25},\\
+  \AGL(f) &= \mathrm{cruise}(f) + \bigl(A-\mathrm{cruise}(f)\bigr)\,\mathrm{dive}(f).
+  \label{eq:kami-agl}
+\end{align}
+Parametri: $C\in[38,55]\um$ (aleator pentru fiecare dronă), $A=2\um$ (impact).
+Drona este în zbor pentru $T_l\le t<T_a$.
+
+\begin{center}
+\begin{tabular}{@{}llp{7.2cm}@{}}
+\toprule
+Fază & Interval $f$ & Comportament \\
+\midrule
+Urcare & $[0;\,0{,}07]$ & $\AGL$ crește lin de la $0$ la $C$ \\
+Croazieră & $[0{,}07;\,0{,}86]$ & $\AGL=C$ (cruise $=C$, dive $=0$) \\
+Plonjare & $[0{,}86;\,1]$ & $\AGL$ scade de la $C$ la $A$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{obs}[continuitate]
+Fazele nu se suprapun, deoarece $\mathrm{dive}(f)=0$ pentru $f\le 0{,}86$ și
+$\mathrm{cruise}(f)=C$ pentru $f\ge 0{,}07$. În plonjare
+$\AGL(f)=C-(C-A)\,\mathrm{dive}(f)$. Din Lema~\ref{lema:smooth}, $\mathrm{dive}(0{,}86)=0$ și
+$\mathrm{dive}(1)=1$, deci $\AGL(0{,}86)=C$ și $\AGL(1)=A$; funcția este continuă.
+Pe lângă aceasta, $\mathrm{dive}(f)\sim u^{2{,}5}$ lângă $u=0$, deci $\AGL$ este
+și derivabilă la intrarea în plonjare.
+\end{obs}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.85\textwidth, height=5.5cm,
+  xlabel={progres $f$}, ylabel={$\AGL$ [m]},
+  xmin=0, xmax=1, ymin=0, ymax=50, grid=major]
+\addplot[thick, no marks] coordinates {
+(0.000,0.00) (0.013,3.79) (0.025,13.12) (0.037,24.91) (0.050,36.08) (0.062,43.56) (0.075,45.00) (0.087,45.00)
+(0.100,45.00) (0.200,45.00) (0.300,45.00) (0.400,45.00) (0.500,45.00) (0.600,45.00) (0.700,45.00) (0.800,45.00)
+(0.850,45.00) (0.863,44.99) (0.875,44.42) (0.887,42.56) (0.900,39.31) (0.912,34.80) (0.925,29.30) (0.938,23.23)
+(0.950,17.05) (0.963,11.28) (0.975,6.48) (0.988,3.21) (1.000,2.00)};
+\end{axis}
+\end{tikzpicture}
+\caption{Profilul $\AGL(f)$ al unui Kamikaze, cu $C=45\um$ și $A=2\um$.}
+\end{figure}
+
+\subsection{Viteza rezultă din timpul impus}
+
+Spre deosebire de modelele clasice, \textbf{viteza nu este un parametru}, ci
+rezultă din condiția de sosire la un moment fixat:
+\begin{equation}
+  v_h = \frac{\lVert \vect{P}_a-\vect{P}_s\rVert}{T_a-T_l}=\frac{D}{T_a-T_l}.
+  \label{eq:tot-speed}
+\end{equation}
+Aceasta este ideea lovirii simultane (Time-on-Target, capitolul~9): toate
+dronele pornesc în același moment $T_l$ și sosesc în același moment $T_a$, iar
+fiecare zboară cu viteza potrivită distanței sale. Durata de tranzit este
+$T_a-T_l=60\us$ (\texttt{StrikeTransit}). Drona din \emph{prima undă} (suprimarea
+apărării) sosește cu $25\us$ mai devreme, deci durata ei este $35\us$.
+
+Punctele de lansare sunt alese uniform în $x_s\in[-330,330]\um$,
+$z_s\in[-100,200]\um$, iar ținta este în jur de $(0,700)\um$. Distanța
+variază astfel între
+\begin{equation}
+  D_{\min}\approx 500\um\ \ (x_s=0,\ z_s=200),
+  \qquad
+  D_{\max}\approx\sqrt{330^2+800^2}\approx 865\um.
+\end{equation}
+Rezultă
+\begin{align}
+  \text{unda principală:}\quad & v_h\in\Bigl[\tfrac{500}{60},\,\tfrac{865}{60}\Bigr]\approx[8{,}3;\ 14{,}4]\ums,\\
+  \text{unda de suprimare:}\quad & v_h\in\Bigl[\tfrac{500}{35},\,\tfrac{865}{35}\Bigr]\approx[14{,}3;\ 24{,}7]\ums.
+\end{align}
+
+\begin{exemplu}
+Start $(-200,\,50)$, țintă $(0,\,700)$, $C=45\um$:
+\[
+  D=\sqrt{200^2+650^2}=\sqrt{462\,500}\approx 680\um,
+  \quad
+  v_h=\frac{680}{60}\approx 11{,}3\ums
+  \ \ (\text{sau } \tfrac{680}{35}\approx 19{,}4\ums).
+\]
+La $f=0{,}93$: $u=\dfrac{0{,}93-0{,}86}{0{,}14}=0{,}5$, $\Smooth=0{,}5$,
+$\mathrm{dive}=0{,}5^{1{,}25}\approx 0{,}420$, deci
+\[
+  \AGL = 45+(2-45)\cdot 0{,}420\approx 26{,}9\um.
+\]
+La $f=0{,}035$ (jumătatea urcării): $\AGL=45\cdot 0{,}5=22{,}5\um$.
+\end{exemplu}
+
+\subsection{Viteza verticală și unghiul de plonjare}
+
+În plonjare, cu $\mathrm{cruise}\equiv C$ și $u=(f-0{,}86)/0{,}14$:
+\begin{equation}
+  \frac{\mathrm{d}\,\mathrm{dive}}{\mathrm{d}f}
+  =\frac{1{,}25}{0{,}14}\,S(u)^{0{,}25}\,6u(1-u)=:g(u).
+\end{equation}
+Maximul se află numeric: $g_{\max}\approx 11{,}58$ pentru $u\approx 0{,}574$. Atunci
+viteza verticală maximă și unghiul maxim al traiectoriei sunt
+\begin{equation}
+  \lvert\dot{\AGL}\rvert_{\max}=\frac{(C-A)\,g_{\max}}{T_a-T_l},
+  \qquad
+  \tan\gamma_{\max}=\frac{\lvert\dot{\AGL}\rvert_{\max}}{v_h}=\frac{(C-A)\,g_{\max}}{D}.
+  \label{eq:gamma-max}
+\end{equation}
+Egalitatea din dreapta arată că $\gamma_{\max}$ nu depinde de durata zborului,
+ci doar de $C$, $A$ și distanța $D$ (se neglijează panta terenului).
+
+\begin{exemplu}
+Pentru $C=45\um$, $A=2\um$, $D=680\um$:
+\[
+  \tan\gamma_{\max}=\frac{43\cdot 11{,}58}{680}\approx 0{,}732
+  \ \Rightarrow\ \gamma_{\max}\approx 36{,}2\ud,
+\]
+iar viteza verticală maximă este $43\cdot 11{,}58/60\approx 8{,}3\ums$
+(sau $14{,}2\ums$ pentru durata de $35\us$).
+\end{exemplu}
+
+% =====================================================================
+\section{Drona de recunoaștere (Recon)}
+% =====================================================================
+
+\subsection{Parametrii orbitei}
+
+Pentru drona cu indicele $j$ (primele trei drone au valori diferite):
+\begin{align}
+  R &= 300+60\,(j \bmod 3)\ \um,\quad
+  H = 260+40\,(j \bmod 3)\ \um,\quad v=18\ums,\\
+  c_z &= -60\um,\quad \varphi\sim U[0,2\pi),\quad
+  t_{os}=30+7j+U(0,6)\us.
+\end{align}
+Coordonatele sunt relative la ținta $(X_T,Z_T)$: poziția în lumea reală este
+$x_w=X_T+x$, $z_w=Z_T+z$.
+
+\subsection{Faza de tranzit ($t<t_{os}$)}
+
+Drona pornește de lângă GCS, $(x_s,z_s)$, și zboară în linie dreaptă spre punctul
+de intrare pe orbită $E=(R\cos\varphi,\ c_z+R\sin\varphi)$:
+\begin{align}
+  f &= \frac{t}{t_{os}},\qquad
+  x = x_s+(E_x-x_s)f,\qquad
+  z = z_s+(E_z-z_s)f,\\
+  y &= 30+(H-30)\,\min(1,\ 1{,}5\,f).
+\end{align}
+Drona urcă mai repede decât avansează: atinge înălțimea $H$ la $f=2/3$.
+Viteza de tranzit nu este un parametru, ci rezultă:
+\begin{equation}
+  v_{tr}=\frac{\lVert E-(x_s,z_s)\rVert}{t_{os}}.
+\end{equation}
+
+\begin{exemplu}
+Pentru $j=0$ ($R=300\um$), $t_{os}\approx 33\us$, lansare în $(0,-700)$:
+dacă $\varphi=-\pi/2$, $E=(0,-360)$ și distanța este $340\um$, deci $v_{tr}\approx 10\ums$;
+dacă $\varphi=+\pi/2$, $E=(0,240)$, distanța este $940\um$ și $v_{tr}\approx 28\ums$.
+\end{exemplu}
+
+\subsection{Faza pe orbită ($t\ge t_{os}$)}
+
+Mișcare circulară uniformă:
+\begin{align}
+  \alpha(t) &= \varphi+\frac{v}{R}\,(t-t_{os}),\\
+  x(t) &= R\cos\alpha(t),\quad
+  y(t) = H,\quad
+  z(t) = c_z+R\sin\alpha(t).
+\end{align}
+La $t=t_{os}$ avem $\alpha=\varphi$, deci poziția coincide cu $E$ (continuitate
+în poziție). Direcția vitezei este însă discontinuă: tranzitul se face pe o
+dreaptă, orbita începe pe tangentă.
+
+Mărimile caracteristice ale mișcării circulare uniforme:
+\begin{equation}
+  \omega=\frac{v}{R},\qquad
+  T_{orb}=\frac{2\pi R}{v},\qquad
+  a_c=\omega^2 R=\frac{v^2}{R}.
+  \label{eq:orbit}
+\end{equation}
+
+\begin{center}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$j \bmod 3$ & $R$ [m] & $H$ [m] & $\omega$ [rad/s] & $T_{orb}$ [s] & $a_c$ [m/s$^2$] \\
+\midrule
+0 & 300 & 260 & 0{,}0600 & 104{,}7 & 1{,}08 \\
+1 & 360 & 300 & 0{,}0500 & 125{,}7 & 0{,}90 \\
+2 & 420 & 340 & 0{,}0429 & 146{,}6 & 0{,}77 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Distanța de la cameră la țintă (slant range)}
+
+Poziția camerei față de punctul de pe sol al țintei este $(x,\,y,\,z)=(R\cos\alpha,\ H,\ c_z+R\sin\alpha)$, deci
+\begin{equation}
+  d^2 = x^2+y^2+z^2 = R^2+H^2+c_z^2+2\,c_z R\sin\alpha .
+\end{equation}
+Cu $c_z=-60\um$, extremele se obțin pentru $\sin\alpha=\pm1$:
+\begin{equation}
+  d_{\min}=\sqrt{(R-60)^2+H^2},
+  \qquad
+  d_{\max}=\sqrt{(R+60)^2+H^2}.
+  \label{eq:slant}
+\end{equation}
+Aceste valori determină câți pixeli ocupă ținta în imagine (capitolul~7):
+
+\begin{center}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$j \bmod 3$ & $R$ [m] & $d_{\min}$ [m] & $d_{\max}$ [m] \\
+\midrule
+0 & 300 & 353{,}8 & 444{,}1 \\
+1 & 360 & 424{,}3 & 516{,}1 \\
+2 & 420 & 495{,}2 & 588{,}2 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Înălțimea deasupra solului pe orbită}
+
+Fiindcă orbita este definită la înălțime constantă față de punctul-țintă,
+înălțimea față de teren se calculează cu
+\begin{equation}
+  \AGL = \max\bigl(1,\ \Ground(X_T,Z_T)+y-\Ground(x_w,z_w)\bigr).
+\end{equation}
+
+% =====================================================================
+\section{Drona releu}
+% =====================================================================
+
+Releul zboară în linie dreaptă, cu viteza $v_r=15\ums$, spre o stație
+$S=(x_S,z_S,\AGL_S)$ (alegerea stațiilor: capitolul~5), apoi staționează în
+hover. Notații: $D$ distanța orizontală de la locul de decolare la stație,
+$T_{tot}=D/v_r$ timpul total de zbor.
+
+Releele decolează primele: la începutul misiunii ele au deja un avans de
+$45\us$. Se definesc
+\begin{equation}
+  t_r=\max\bigl(12,\ T_{tot}-45\bigr),
+  \qquad
+  f_0=1-\frac{t_r}{T_{tot}},
+  \label{eq:relay}
+\end{equation}
+unde $t_r$ este timpul rămas până la stație, iar $f_0$ fracția de drum deja
+parcursă la $t=0$. Poziția la $t=0$ este
+\begin{equation}
+  \vect{P}(0)=\vect{P}_{dec}+(\vect{S}-\vect{P}_{dec})\,f_0,\qquad
+  \AGL(0)=30+(\AGL_S-30)\min(1,\ 3f_0),
+\end{equation}
+apoi poziția se interpolează liniar până la $t=t_r$ și rămâne în $S$. De la
+$t_r$ încolo releul este \emph{în stație} și poate retransmite semnal.
+
+\begin{lema}
+Dacă $T_{tot}\ge 12\us$, viteza releului pe tot traseul este exact $v_r$.
+\end{lema}
+\begin{proof}
+Distanța rămasă la $t=0$ este $D(1-f_0)=D\,t_r/T_{tot}$, parcursă în timpul $t_r$,
+deci viteza este $\dfrac{D\,t_r/T_{tot}}{t_r}=\dfrac{D}{T_{tot}}=v_r$.
+Cazul $f_0\ge 0$ este asigurat de $t_r\le T_{tot}$, care este adevărat pentru
+$T_{tot}\ge12\us$.
+\end{proof}
+
+Dacă $T_{tot}<12\us$ (stație foarte aproape), releul urcă de la $0{,}6\um$ la
+$30\um$ în $4\us$ și ajunge în stație la $8\us$.
+
+\begin{exemplu}
+Stație la $D=600\um$: $T_{tot}=40\us$, $t_r=\max(12,-5)=12\us$, $f_0=1-12/40=0{,}7$.
+Releul este deja la $70\%$ din drum la $t=0$ și ajunge în stație după $12\us$.
+Stație la $D=1500\um$: $T_{tot}=100\us$, $t_r=55\us$, $f_0=0{,}45$ și
+$\AGL(0)=\AGL_S$ (pentru că $3f_0=1{,}35>1$).
+\end{exemplu}
+
+% =====================================================================
+\section{Drona de logistică}
+% =====================================================================
+
+Drona face curse dus-întors între platforma GCS $\vect{P}_p=(9,-6)$ și zona de
+aruncare $\vect{P}_z=(-452,\,412)$, cu viteza orizontală $v_l=16\ums$:
+\begin{equation}
+  D=\lVert \vect{P}_z-\vect{P}_p\rVert=\sqrt{461^2+418^2}\approx 622\um,
+  \qquad
+  T_{zb}=\frac{D}{v_l}\approx 38{,}9\us.
+\end{equation}
+
+\subsection{Cronologia unei curse}
+
+Cu $T_d$ momentul plecării, punctele de trecere (interpolate liniar, ecuația~\eqref{eq:waypoint}) sunt:
+
+\begin{center}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Moment & Eveniment & Poziție & $\AGL$ [m] \\
+\midrule
+$T_d$ & decolare & platformă & 0 \\
+$T_d+5$ & a urcat & platformă & 35 \\
+$T_d+5+T_{zb}$ & a ajuns deasupra zonei & zonă & 35 \\
+$T_d+9+T_{zb}=T_{ar}$ & a coborât (hover) & zonă & 12 \\
+$T_{ar}+14=T_{pl}$ & a livrat, începe urcarea & zonă & 12 \\
+$T_{pl}+4$ & a urcat & zonă & 35 \\
+$T_{pl}+4+T_{zb}$ & s-a întors deasupra platformei & platformă & 35 \\
+$T_{pl}+9+T_{zb}=T_{rev}$ & aterizare & platformă & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Cu această cronologie:
+\begin{align}
+  T_{ar} &= T_d+9+T_{zb}, \quad T_{pl}=T_{ar}+14, \quad T_{rev}=T_{pl}+9+T_{zb},\\
+  T_d^{(k+1)} &= T_{rev}^{(k)}+16,\\
+  T_{cursa} &= T_d^{(k+1)}-T_d^{(k)} = 2\,T_{zb}+48\approx 126\us.
+  \label{eq:sortie}
+\end{align}
+Verificare: $T_{rev}-T_d=(9+T_{zb})+14+(9+T_{zb})=2T_{zb}+32$, la care se adaugă pauza de $16\us$.
+
+Vitezele verticale rezultă din cronologie: urcare $35/5=7\ums$, coborâre la
+zonă $23/4=5{,}75\ums$, urcare de la $12$ la $35\um$ în $4\us$ tot $5{,}75\ums$,
+aterizare $35/5=7\ums$.
+
+Prima plecare a dronei $j$ este la $T_d^{(0)}=6+13j\us$. Se planifică curse cât
+timp $T_d^{(k)}+T_{zb}+20<T_{sim}$ ($T_{sim}$ = orizontul simulării), adică
+\begin{equation}
+  N_{curse}=\Bigl\lceil \frac{T_{sim}-T_{zb}-20-T_d^{(0)}}{T_{cursa}}\Bigr\rceil .
+\end{equation}
+
+\subsection{Legătura cu planificatorul}
+
+În hover (la $T_{ar}-2\us$) drona cere pe un canal radio o autorizație de
+aruncare, cu durata de $1{,}5\us$ și termenul $T_{pl}-4\us$. Dacă autorizația
+nu este acordată la timp, drona se întoarce cu marfa (capitolul~8).
+
+% =====================================================================
+\section{Atitudinea dronei}
+% =====================================================================
+
+Traiectoria dă doar poziția. Orientarea (necesară pentru camera de la bord)
+se reconstituie din viteză prin diferențe finite, cu $h=0{,}25\us$:
+\begin{equation}
+  \vect{v}(t)=\frac{\vect{p}(t+h)-\vect{p}(t-h)}{2h}.
+  \label{eq:central}
+\end{equation}
+Dezvoltând în serie Taylor, eroarea acestei diferențe centrale este
+$\dfrac{h^2}{6}\,\dddot{\vect{p}}(t)+O(h^4)$, deci de ordinul $h^2$.
+
+\subsection{Azimutul și viteza de viraj}
+
+Cu $v_h=\sqrt{v_x^2+v_z^2}$:
+\begin{equation}
+  \psi=\atandoi(v_x,\,v_z)\quad(\text{dacă } v_h>0{,}3\ums;\ \text{altfel se păstrează valoarea anterioară}).
+\end{equation}
+Viteza de viraj se calculează din direcția vitezei pe cele două jumătăți ale
+intervalului: $\psi_a$ pentru $[t-h,\,t]$ și $\psi_b$ pentru $[t,\,t+h]$,
+\begin{equation}
+  \dot\psi \approx \frac{\operatorname{wrap}(\psi_b-\psi_a)}{h},
+\end{equation}
+unde $\operatorname{wrap}(\cdot)$ aduce diferența în intervalul $(-\pi,\pi]$.
+
+\begin{obs}
+Pentru mișcare circulară uniformă direcția vitezei se rotește cu $\omega h$ în
+timpul $h$, deci $\dot\psi=\omega=v/R$ exact (verificare a formulei).
+\end{obs}
+
+\subsection{Înclinarea laterală (viraj coordonat)}
+
+Într-un viraj coordonat, portanța $L$ este înclinată cu unghiul $\varphi_b$:
+\begin{equation}
+  L\cos\varphi_b=mg,\qquad L\sin\varphi_b=m\,v_h\,\dot\psi
+  \ \Longrightarrow\
+  \tan\varphi_b=\frac{v_h\,\dot\psi}{g},
+\end{equation}
+\begin{equation}
+  \boxed{\ \varphi_b=\arctan\!\Bigl(\frac{v_h\,\dot\psi}{9{,}81}\Bigr)\ },
+  \qquad
+  \lvert\varphi_b\rvert\le 45\ud\ \text{(aripă fixă)},\quad
+  \lvert\varphi_b\rvert\le 30\ud\ \text{(multirotor)}.
+\end{equation}
+
+\begin{exemplu}
+Pe orbită, $v_h\dot\psi=v\omega=v^2/R$, deci $\varphi_b=\arctan\bigl(\tfrac{v^2}{Rg}\bigr)$.
+Pentru $v=18\ums$:
+\[
+  R=300\um:\ \varphi_b=\arctan\tfrac{1{,}08}{9{,}81}\approx 6{,}3\ud;\qquad
+  R=360\um:\ \approx 5{,}2\ud;\qquad
+  R=420\um:\ \approx 4{,}5\ud.
+\]
+\end{exemplu}
+
+\subsection{Unghiul traiectoriei și tangajul}
+
+\begin{equation}
+  \gamma=\arctan\!\Bigl(\frac{-v_y}{\max(0{,}1,\ v_h)}\Bigr)\qquad(\gamma>0\text{ la coborâre}).
+\end{equation}
+Tangajul depinde de tipul dronei:
+\begin{align}
+  \text{aripă fixă (Recon, momeală):}\quad & \theta=\gamma,\\
+  \text{multirotor:}\quad & \theta=\clamp(1{,}6\,v_h,\ 0\ud,\ 32\ud)+0{,}85\,\max(0,\gamma).
+\end{align}
+Multirotorul se înclină înainte ca să obțină o componentă orizontală a tracțiunii,
+de aceea tangajul crește cu viteza orizontală (cu plafon de $32\ud$) și cu
+unghiul de coborâre.
+
+\begin{exemplu}
+Kamikaze în plonjare, cu $\gamma_{\max}=36{,}2\ud$ (secțiunea~4.3):
+\begin{itemize}[nosep]
+  \item unda principală ($v_h=11{,}3\ums$): $\theta=1{,}6\cdot 11{,}3+0{,}85\cdot 36{,}2\approx 18{,}1+30{,}8\approx 48{,}9\ud$;
+  \item unda de suprimare ($v_h=19{,}4\ums$): $\theta\approx 31{,}1+30{,}8\approx 61{,}9\ud$.
+\end{itemize}
+\end{exemplu}
+
+% =====================================================================
+\section{Căderea după pierderea legăturii}
+% =====================================================================
+
+Când o dronă pierde legătura sau este doborâtă, nu mai urmează planul. Căderea
+se modelează printr-o traiectorie balistică cu frânare. Notații:
+$\tau=t-t_{pierd}\ge 0$, $\vect{p}_0$ poziția și $\vect{v}_0$ viteza la pierdere
+(diferență centrală cu $h=0{,}1\us$), $\vect{g}=(0,-9{,}81,0)$:
+\begin{equation}
+  \boxed{\ \vect{p}(\tau)=\vect{p}_0+\vect{v}_0\,e^{-k\tau}\,\tau+\tfrac12\,(0{,}85\,\vect{g})\,\tau^2\ },
+  \qquad k=0{,}3\ \mathrm{s^{-1}},\quad g_{ef}=0{,}85\,g\approx 8{,}34\umss.
+  \label{eq:fall}
+\end{equation}
+Factorul $e^{-k\tau}$ modelează frânarea aerodinamică a mișcării orizontale, iar
+$0{,}85$ reduce accelerația gravitațională (elicele și cadrul încetinesc căderea).
+Impactul se detectează când $y\le \Ground(x,z)+0{,}15\um$.
+
+\subsection{Timpul de cădere și deplasarea orizontală}
+
+La croazieră componenta verticală a vitezei este aproape nulă, $v_{0y}\approx 0$,
+deci din ecuația verticală $y(\tau)=y_0-\tfrac12 g_{ef}\tau^2$ rezultă, pe teren plat,
+\begin{equation}
+  \tau_{imp}=\sqrt{\frac{2h}{g_{ef}}},\qquad
+  \Delta_h=v_{0h}\,\tau_{imp}\,e^{-k\tau_{imp}},
+\end{equation}
+unde $h$ este înălțimea de la care cade drona.
+
+\begin{exemplu}
+Kamikaze, $h=45\um$, $v_{0h}=11{,}3\ums$:
+\[
+  \tau_{imp}=\sqrt{\tfrac{90}{8{,}34}}\approx 3{,}3\us,\qquad
+  \Delta_h=11{,}3\cdot 3{,}3\cdot e^{-0{,}99}\approx 13{,}9\um.
+\]
+Recon, $h=300\um$, $v_{0h}=18\ums$: $\tau_{imp}\approx 8{,}5\us$.
+\end{exemplu}
+
+\subsection{Limitele formulei empirice}
+
+Formula~\eqref{eq:fall} este o \emph{aproximare vizuală}, nu soluția unei ecuații
+de mișcare. Soluția exactă a frânării liniare $\dot v=-k v$ este
+\begin{equation}
+  x_{exact}(\tau)=\frac{v_0}{k}\bigl(1-e^{-k\tau}\bigr)\xrightarrow[\tau\to\infty]{}\frac{v_0}{k},
+\end{equation}
+monotonă și crescătoare. În schimb, termenul empiric $x(\tau)=v_0\tau e^{-k\tau}$
+are derivata $v_0(1-k\tau)e^{-k\tau}$, nulă pentru $\tau=1/k\approx 3{,}33\us$:
+\begin{equation}
+  x_{\max}=\frac{v_0}{ke}\approx 1{,}23\,v_0,
+\end{equation}
+iar pentru $\tau>1/k$ deplasarea orizontală \emph{scade}. Pentru căderi lungi
+(de exemplu Recon, $\tau\approx 8{,}5\us$) drona ar „da înapoi” cu câțiva
+metri. Pentru Kamikaze ($\tau_{imp}\approx 3{,}3\us<1/k$) efectul nu apare, iar
+diferența față de soluția exactă este vizibilă în figura de mai jos: $13{,}9\um$
+față de $23{,}8\um$ la impact.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.85\textwidth, height=6cm,
+  xlabel={deplasare orizontală [m]}, ylabel={înălțime [m]},
+  xmin=0, xmax=26, ymin=0, ymax=48, grid=major,
+  legend pos=south west]
+\addplot[thick, no marks] coordinates {
+(0.00,45.00) (1.10,44.96) (2.13,44.83) (3.10,44.63) (4.01,44.34) (4.86,43.97) (5.66,43.51) (6.41,42.98)
+(7.11,42.36) (7.77,41.65) (8.37,40.87) (8.94,40.00) (9.47,39.05) (9.95,38.02) (10.40,36.90) (10.82,35.70)
+(11.20,34.42) (11.55,33.06) (11.87,31.61) (12.16,30.08) (12.42,28.47) (12.66,26.78) (12.87,25.00) (13.06,23.14)
+(13.23,21.20) (13.38,19.17) (13.50,17.07) (13.61,14.88) (13.70,12.60) (13.77,10.25) (13.83,7.81) (13.87,5.29)
+(13.89,2.69) (13.90,0.00)};
+\addlegendentry{formula empirică}
+\addplot[thick, dashed, no marks] coordinates {
+(0.00,45.00) (1.11,44.96) (2.19,44.83) (3.24,44.63) (4.26,44.34) (5.24,43.97) (6.20,43.51) (7.13,42.98)
+(8.03,42.36) (8.91,41.65) (9.76,40.87) (10.58,40.00) (11.39,39.05) (12.16,38.02) (12.92,36.90) (13.65,35.70)
+(14.36,34.42) (15.05,33.06) (15.72,31.61) (16.37,30.08) (17.00,28.47) (17.61,26.78) (18.21,25.00) (18.78,23.14)
+(19.34,21.20) (19.88,19.17) (20.41,17.07) (20.92,14.88) (21.42,12.60) (21.90,10.25) (22.37,7.81) (22.82,5.29)
+(23.26,2.69) (23.69,0.00)};
+\addlegendentry{frânare liniară exactă}
+\end{axis}
+\end{tikzpicture}
+\caption{Căderea unui Kamikaze de la $45\um$ cu $v_{0h}=11{,}3\ums$ (teren plat).}
+\end{figure}
+
+% =====================================================================
+\section{Sinteză numerică}
+% =====================================================================
+
+\begin{center}
+\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Tip & Mișcare & Parametri-cheie & Viteza & Formula \\
+\midrule
+Kamikaze & dreaptă + urcare + plonjare & $C\in[38,55]$, $A=2$ m, $T=60$ s sau $35$ s & $D/T\approx8$--$25$ m/s & \eqref{eq:kami-agl}, \eqref{eq:tot-speed} \\
+Momeală asalt & ca Kamikaze & $C\in[55,70]$, $A=12$ m & rezultată & \eqref{eq:kami-agl} \\
+Recon & tranzit + orbită & $R\in\{300,360,420\}$, $H\in\{260,300,340\}$ & $18$ m/s pe orbită & \eqref{eq:orbit} \\
+Momeală acoperire & orbită ca Recon & la fel & $18$ m/s & \eqref{eq:orbit} \\
+Releu & dreaptă + hover & $\AGL_S$ între $100$ și $170$ m, avans $45$ s & $15$ m/s & \eqref{eq:relay} \\
+Logistică & curse dus-întors & $35$ m croazieră, $12$ m la aruncare & $16$ m/s & \eqref{eq:sortie} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{Limitări ale modelului}
+% =====================================================================
+
+\begin{itemize}
+  \item Nu există vânt, turbulență, consum de baterie, masă sau tracțiune. Vitezele sunt
+    parametri sau rezultă din condiția de sosire simultană~\eqref{eq:tot-speed}.
+  \item Traiectoriile sunt segmente și arce (interpolări liniare între puncte de trecere),
+    fără evitarea obstacolelor în afara reliefului.
+  \item Vitezele Kamikaze rezultate din~\eqref{eq:tot-speed} ($8$--$25$ m/s) sunt
+    modeste față de dronele FPV reale; ele pot fi mărite prin reducerea
+    duratei de tranzit.
+  \item Căderea după pierderea legăturii folosește o formulă empirică (secțiunea~9.2).
+  \item Atitudinea și căderea sunt reconstruite în vizualizator și nu influențează rezultatele
+    simulării, deoarece traiectoria din nucleu rămâne cea prestabilită.
+  \item Scenariul principal definește planuri de zbor pentru Kamikaze, Recon, releu,
+    logistică și momeli.
+\end{itemize}
+
+Simplificarea este justificată de obiectivul lucrării: compararea strategiilor
+de planificare a canalelor, unde contează \emph{când} și \emph{unde} se află
+drona, nu \emph{cum} se menține în aer.
+
+\end{document}

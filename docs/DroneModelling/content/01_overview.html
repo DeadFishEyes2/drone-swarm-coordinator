@@ -1,0 +1,57 @@
+<chapter id="overview" title="What the simulator has to do">
+
+<h2>The modelling chain</h2>
+<p>A drone simulation is a chain of models, each feeding the next. <ref fig="overview"/> shows the chain we will
+build. Reading it as a control engineer, the controller and mixer are the part you design; everything else is the
+<i>plant</i> and its <i>disturbances</i>. The plant is unusually rich: the actuator (motor plus rotor) has its own
+nonlinear dynamics and its gain depends on battery voltage and air density; the rigid body is a nonlinear 6-DOF
+system; and the environment injects wind, turbulence and rain, which also degrade the radio link that the PATR
+scheduler allocates.</p>
+<fig id="overview" src="f_overview.svg" w="92">The modelling chain. Violet: decision and control software. Blue: the
+physical plant. Green: the environment. Rain enters in three places: aerodynamics (small), sensors (visibility) and
+the radio link (often the largest effect).</fig>
+
+<p>Each block answers one question:</p>
+<ul>
+<li><b>Battery:</b> what voltage is available now, and how much energy is left?</li>
+<li><b>ESC and motor:</b> given a throttle command and that voltage, how fast does each rotor spin, and how much current does it draw?</li>
+<li><b>Rotor aerodynamics:</b> given rotor speed and the air flowing through the rotor, what thrust, torque and in-plane drag does it produce?</li>
+<li><b>Rigid body:</b> given all forces and moments, how do position, velocity, attitude and angular rate evolve?</li>
+<li><b>Environment:</b> what are the air density, wind and rain at the drone's position and time?</li>
+<li><b>Controller and mixer:</b> what rotor commands make the drone follow its setpoints?</li>
+<li><b>Radio link:</b> how much signal margin is left after distance and rain, and therefore which channels are usable?</li>
+</ul>
+
+<h2>Fidelity levels</h2>
+<p>The full chain costs real CPU time. A 6-DOF model with motor dynamics needs time steps of about 1 ms. PATR also has
+to run large experiment matrices (strategies × scenarios × random seeds) quickly. The answer is to implement
+the same interface at several <b>fidelity levels</b> and pick one per run (<ref fig="fidelity"/>).</p>
+<fig id="fidelity" src="f_fidelity.svg" w="88">The fidelity ladder. Cost grows by orders of magnitude per level;
+realism grows much more slowly. L1 is the workhorse for batch experiments, L2 for live 3D and for validating L1.</fig>
+
+<tbl id="levels" caption="What each fidelity level contains.">
+<table>
+<tr><th>Level</th><th>State per drone</th><th>Physics included</th><th>Typical step</th><th>Use</th></tr>
+<tr><td>L0 kinematic</td><td>position, heading</td><td>speed and turn-rate limits only</td><td class="n">0.1–1 s</td><td>very large sweeps</td></tr>
+<tr><td>L1 point-mass</td><td>position, velocity, battery energy</td><td>thrust limit, drag, wind, power curve, battery</td><td class="n">20 ms</td><td>default batch</td></tr>
+<tr><td>L2 rigid body</td><td>+ attitude, angular rate, rotor speeds, battery polarisation</td><td>full Chapters 4–7 model, turbulence, rain</td><td class="n">0.5–2 ms</td><td>live 3D, validation</td></tr>
+<tr><td>L3 autopilot in the loop</td><td>L2 + real flight-control firmware</td><td>firmware estimator and controllers</td><td class="n">1–4 ms</td><td>optional showcase</td></tr>
+</table>
+</tbl>
+
+<box kind="key">Batch results computed at L1 are only trustworthy if L1 has been shown to agree with L2 on the
+quantities you report (arrival times, energy used). Chapter 12 shows how to run that check. For the Q10 reference
+quad the two levels agree within 1 % on time and 3 % on energy.</box>
+
+<h2>What "realistic" means here</h2>
+<p>Realism is not "as many equations as possible". It means the simulator reproduces the <i>behaviours that matter for the
+question being asked</i>, with the right magnitudes and the right trends:</p>
+<ul>
+<li>Heavier drones and thinner air need faster rotors and more power. Endurance falls with payload and wind.</li>
+<li>A multirotor has a best-endurance speed and a faster best-range speed; hovering is <i>not</i> the most efficient way to stay aloft.</li>
+<li>Batteries sag under load, so available thrust shrinks over a flight.</li>
+<li>Rotors cannot change speed instantly. That limits how aggressively the drone can be controlled.</li>
+<li>Gusts disturb the drone and cost energy. Rain cuts visibility and radio range before it noticeably affects flight.</li>
+</ul>
+<p>Each chapter ends its main model with the trend it captures and a check you can run to confirm it.</p>
+</chapter>

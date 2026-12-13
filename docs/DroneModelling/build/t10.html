@@ -1,0 +1,201 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Modelling Drones</title><style>@page { size: A4; margin: 20mm 19mm 20mm 19mm;
+  @bottom-center { content: counter(page); font: 9pt "Segoe UI", sans-serif; color: #555; } }
+@page :first { @bottom-center { content: none; } }
+:root { --ink: #1a1a1a; --accent: #1f4e79; --muted: #5a6470; }
+html { font-size: 10.6pt; }
+body { font-family: Cambria, "Times New Roman", serif; color: var(--ink); line-height: 1.42; margin: 0;
+  text-align: justify; hyphens: auto; background: #fff; }
+p { margin: 0 0 0.62em 0; orphans: 3; widows: 3; }
+a { color: inherit; text-decoration: none; }
+a.ref { color: var(--accent); }
+h1, h2, h3, h4 { font-family: "Segoe UI", Calibri, sans-serif; color: var(--accent); text-align: left;
+  break-after: avoid; hyphens: none; }
+h1.chapter { font-size: 22pt; font-weight: 600; margin: 0 0 1.1em 0; padding-bottom: 0.35em;
+  border-bottom: 2px solid var(--accent); }
+.chnum { display: block; font-size: 11pt; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 0.25em; }
+section.chap, section.toc { break-before: page; }
+h2 { font-size: 14pt; font-weight: 600; margin: 1.35em 0 0.5em 0; }
+.secnum { display: inline-block; min-width: 2.6em; color: var(--muted); }
+h3 { font-size: 11.4pt; font-weight: 600; margin: 1.1em 0 0.35em 0; color: #2b2b2b; }
+ul, ol { margin: 0.2em 0 0.7em 0; padding-left: 1.5em; }
+li { margin-bottom: 0.22em; }
+img.im { display: inline-block; }
+.eq { position: relative; margin: 0.55em 0 0.75em 0; break-inside: avoid; }
+table.eqt { margin: 0 auto; border-collapse: collapse; }
+table.eqt td { padding: 0.12em 0; vertical-align: middle; }
+table.eqt td.l { text-align: right; padding-right: 0.15em; }
+table.eqt td.r { text-align: left; }
+table.eqt td.c { text-align: center; }
+.eqnum { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 10pt; color: #333; }
+.mat { display: inline-block; vertical-align: middle; margin: 0 0.25em; position: relative; }
+.mat table { border-collapse: separate; border-spacing: 0.55em 0.05em; border-left: 1.1px solid #222;
+  border-right: 1.1px solid #222; padding: 0.05em 0.1em; }
+.mat::before, .mat::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4px;
+  border-top: 1.1px solid #222; border-bottom: 1.1px solid #222; }
+.mat::before { left: 0; } .mat::after { right: 0; }
+.mat td { text-align: center; padding: 0.05em 0; }
+figure { margin: 1em 0 1.1em 0; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; }
+figcaption { font-size: 9.4pt; color: #333; margin-top: 0.35em; text-align: left; padding: 0 4%; line-height: 1.35; }
+.tbl { margin: 0.9em 0 1.1em 0; break-inside: avoid; }
+.tcap { font-size: 9.4pt; color: #333; margin-bottom: 0.35em; }
+.tbl table, table.plain { border-collapse: collapse; width: 100%; font-size: 9.4pt; line-height: 1.3; }
+.tbl th, .tbl td { border-bottom: 1px solid #c9d1da; padding: 0.28em 0.45em; text-align: left; vertical-align: top; }
+.tbl th { background: #e9eff5; color: #1f3550; font-family: "Segoe UI", sans-serif; font-weight: 600; font-size: 8.9pt; }
+.tbl td.n { text-align: right; white-space: nowrap; }
+.box { border-left: 4px solid var(--accent); background: #f2f6fa; padding: 0.55em 0.85em 0.35em 0.85em;
+  margin: 0.9em 0 1em 0; break-inside: avoid; }
+.box .boxhead { font-family: "Segoe UI", sans-serif; font-weight: 600; font-size: 9.6pt; color: var(--accent);
+  margin-bottom: 0.3em; text-transform: none; }
+.box.analogy { border-color: #2e7d32; background: #f1f8f1; } .box.analogy .boxhead { color: #2e7d32; }
+.box.example { border-color: #8a5a00; background: #fbf6ec; } .box.example .boxhead { color: #8a5a00; }
+.box.code { border-color: #5b3f8c; background: #f5f2fa; } .box.code .boxhead { color: #5b3f8c; }
+.box.warn { border-color: #b23b3b; background: #fbf1f1; } .box.warn .boxhead { color: #b23b3b; }
+code, pre { font-family: Consolas, "Courier New", monospace; font-size: 9pt; }
+pre { background: #f5f5f5; border: 1px solid #ddd; padding: 0.55em 0.75em; white-space: pre-wrap; text-align: left;
+  break-inside: avoid; line-height: 1.32; margin: 0.6em 0 0.9em 0; }
+.toc .t1 { margin-top: 0.55em; font-family: "Segoe UI", sans-serif; font-weight: 600; font-size: 10.6pt; }
+.toc .t2 { font-size: 9.9pt; margin-left: 2.2em; }
+.toc a { display: flex; align-items: baseline; }
+.toc .tn { min-width: 2.4em; color: var(--muted); }
+.toc .dots { flex: 1; border-bottom: 1px dotted #aaa; margin: 0 0.4em; transform: translateY(-0.25em); }
+.toc .tp { min-width: 1.6em; text-align: right; }
+.title { height: 250mm; display: flex; flex-direction: column; justify-content: center; text-align: left; }
+.title .kicker { font-family: "Segoe UI", sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
+  font-size: 10pt; }
+.title h1 { font-family: "Segoe UI", sans-serif; font-size: 30pt; color: var(--accent); margin: 0.2em 0 0.2em 0;
+  line-height: 1.12; font-weight: 600; }
+.title .sub { font-size: 14pt; color: #333; margin-bottom: 1.4em; }
+.title .meta { font-size: 10pt; color: var(--muted); border-top: 1px solid #c9d1da; padding-top: 0.8em; }
+.cols2 { columns: 2; column-gap: 2em; }
+.small { font-size: 9.3pt; }
+</style></head><body><section class="chap"><h1 id="ch-rain" class="chapter"><span class="chnum">Chapter 10</span><span class="chtitle">Rain</span></h1>
+
+<p>Rain is the least modelled part of most drone simulators. Done properly, it turns out to be interesting: its direct
+mechanical effect on flight is small, but it cuts visibility and radio range strongly, and those are exactly the
+quantities a mission and channel scheduler depend on. This chapter builds rain from its microphysics, then
+estimates each effect in order of size, flagging honestly where the numbers are uncertain.</p>
+
+<h2 id="sec-s-10-1"><span class="secnum">10.1</span>Describing rain</h2>
+<p>Rain is characterised by its <b>rain rate</b> <img class="im" src="eq/ebf65b68bbb5dbf5.svg" style="width:8.00pt;height:8.00pt;vertical-align:-0.00pt" alt="R"> in mm/h: the depth of water that would collect per hour. A
+common classification is light (below 2.5 mm/h), moderate (2.5–10), heavy (10–50) and violent (above 50 mm/h).
+Short convective bursts can exceed 100 mm/h. The rate alone hides the physics, which lives in the distribution of
+drop sizes.</p>
+<h3>Drop-size distribution</h3>
+<p>Marshall and Palmer (1948) found that the number of drops per cubic metre per millimetre of diameter falls
+exponentially with diameter <img class="im" src="eq/d398b1a10242bfe2.svg" style="width:9.00pt;height:8.00pt;vertical-align:-0.00pt" alt="D">:</p>
+<div class="eq" id="eq-mp"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/771c1485f3d4b29d.svg" style="width:330.00pt;height:14.00pt;vertical-align:-3.00pt" alt="N(D) = N_0\,e^{-\Lambda D}, \qquad N_0 = 8000\ \mathrm{m^{-3}\,mm^{-1}}, \qquad \Lambda = 4.1\,R^{-0.21}\ \mathrm{mm^{-1}}"></td></tr></table><span class="eqnum">(10.1)</span></div>
+<p>Heavier rain does not have more small drops; it has more <i>large</i> ones (<a class="ref" href="#fig-raindsd">Figure 10.1</a>, left). Drops
+larger than about 6 mm break up, so the distribution is truncated there.</p>
+<figure id="fig-raindsd"><img src="../figs/f_rain_dsd.svg" style="width:96%"><figcaption><b>Figure 10.1.</b> Left: Marshall–Palmer drop-size distributions. Right: terminal fall speed of
+raindrops, which saturates around 9 m/s for the largest drops.</figcaption></figure>
+<h3>Terminal velocity</h3>
+<p>A falling drop accelerates until air drag balances its weight. The fit of Atlas, Srivastava and Sekhon (1973), with
+<img class="im" src="eq/d398b1a10242bfe2.svg" style="width:9.00pt;height:8.00pt;vertical-align:-0.00pt" alt="D"> in mm, is accurate from 0.6 to 6 mm:</p>
+<div class="eq" id="eq-vt"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/6b693f3b7bbf2f63.svg" style="width:149.00pt;height:13.00pt;vertical-align:-3.00pt" alt="v_t(D) = 9.65 - 10.3\,e^{-0.6 D}\ \ \mathrm{m/s}"></td></tr></table><span class="eqnum">(10.2)</span></div>
+<p>A 1 mm drop falls at 4 m/s, a 2 mm drop at 6.5 m/s, and the largest drops at about 9 m/s.</p>
+<h3>Two integrals that tie it together</h3>
+<p>The rain rate is the volume flux of water, and the liquid water content <img class="im" src="eq/a7222ec5ca7e2f4c.svg" style="width:10.00pt;height:9.00pt;vertical-align:-1.00pt" alt="W"> is the mass of water per cubic
+metre of air:</p>
+<div class="eq" id="eq-rainint"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/2911e5269e08c8b6.svg" style="width:336.00pt;height:20.00pt;vertical-align:-8.00pt" alt="R = 6\pi\times10^{-4}\int_0^{\infty} D^3\, v_t(D)\, N(D)\,\mathrm{d}D, \qquad W = \dfrac{\pi}{6}\,\rho_w 10^{-9}\int_0^{\infty} D^3\, N(D)\,\mathrm{d}D"></td></tr></table><span class="eqnum">(10.3)</span></div>
+<p>(<img class="im" src="eq/ebf65b68bbb5dbf5.svg" style="width:8.00pt;height:8.00pt;vertical-align:-0.00pt" alt="R"> in mm/h, <img class="im" src="eq/a7222ec5ca7e2f4c.svg" style="width:10.00pt;height:9.00pt;vertical-align:-1.00pt" alt="W"> in kg/m³, <img class="im" src="eq/d398b1a10242bfe2.svg" style="width:9.00pt;height:8.00pt;vertical-align:-0.00pt" alt="D"> in mm). These are a useful consistency check. Feeding
+<a class="ref" href="#eq-mp">(10.1)</a> and <a class="ref" href="#eq-vt">(10.2)</a> into the first integral returns 11.6 mm/h for a nominal 10 mm/h and 54.6 for a nominal
+50: the two empirical laws are consistent to within about 15 %. If you need exact consistency, scale <img class="im" src="eq/6c0a5716a2164e27.svg" style="width:13.00pt;height:10.00pt;vertical-align:-2.00pt" alt="N_0">
+so that the integral returns the nominal rate. The water content is small: 0.6 g/m³ at 10 mm/h and 2.4 g/m³ at
+50 mm/h, about a five-hundredth of the mass of the air itself.</p>
+
+<h2 id="sec-s-10-2"><span class="secnum">10.2</span>Mechanical effects on the airframe</h2>
+<h3>Impact force</h3>
+<p>Rain falling on the drone transfers its momentum. Two cases bound the force. A hovering drone is hit from above
+by the vertical water flux <img class="im" src="eq/5b42984c19fa3e3b.svg" style="width:180.00pt;height:14.00pt;vertical-align:-3.00pt" alt="\Phi = \rho_w R/3.6\times10^{6} = R/3600\ \mathrm{kg\,m^{-2}s^{-1}}"> at the fall speed. A
+fast-moving drone sweeps through water content <img class="im" src="eq/a7222ec5ca7e2f4c.svg" style="width:10.00pt;height:9.00pt;vertical-align:-1.00pt" alt="W"> at its airspeed:</p>
+<div class="eq" id="eq-rainforce"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/522eb3393298e621.svg" style="width:207.00pt;height:14.00pt;vertical-align:-4.00pt" alt="F_{hover} \approx \Phi\,A_{top}\,\bar v_t, \qquad F_{moving} \approx W\,(C_D A)\,V^2"></td></tr></table><span class="eqnum">(10.4)</span></div>
+<div class="box example"><div class="boxhead">Worked example: rain force on the Q10</div>At 50 mm/h, <img class="im" src="eq/a98d5c26afe8eb3e.svg" style="width:97.00pt;height:14.00pt;vertical-align:-3.00pt" alt="\Phi = 0.014\ \mathrm{kg\,m^{-2}s^{-1}}">. On a 0.08 m²
+top area with <img class="im" src="eq/fdbac387b241f7e6.svg" style="width:34.00pt;height:11.00pt;vertical-align:-2.00pt" alt="\bar v_t \approx 6.5"> m/s, the hover force is 0.007 N. At 20 m/s the swept water adds about 0.02 N.
+The Q10 weighs 23.5 N, and body drag at 20 m/s is 6 N. <a class="ref" href="#fig-rainforces">Figure 10.2</a> puts these on one scale: rain impact is
+three orders of magnitude below the forces that matter.</div>
+<figure id="fig-rainforces"><img src="../figs/f_rain_forces.svg" style="width:78%"><figcaption><b>Figure 10.2.</b> Forces on the Q10, log scale. Rain impact and the weight of a water film
+are negligible next to weight, drag and gusts.</figcaption></figure>
+<h3>Drops hitting the blades</h3>
+<p>The blades move much faster than the drone and also strike drops falling through the disc. Of the water falling
+through the four discs (0.003 kg/s at 50 mm/h) only about a tenth is struck by a blade during its short transit. Each
+struck drop is accelerated to roughly blade speed, about 60 m/s at 75 % radius. The power cost is roughly
+<img class="im" src="eq/be67679de6c02220.svg" style="width:72.00pt;height:13.00pt;vertical-align:-3.00pt" alt="\dot m_{struck}(\Omega r)^2 \approx 1"> W, under 0.5 % of hover power.</p>
+<h3>Wet blades and wings</h3>
+<p>The more important mechanical effect is a thin water film and beading on the blade surfaces, which roughens them
+and thickens the boundary layer. At the low Reynolds numbers of drone propellers this lowers lift and raises
+section drag. Measured effects in the literature vary widely with blade design and rain rate. Treat it as a
+<b>tunable parameter</b>:</p>
+<div class="eq" id="eq-wetrotor"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/c19df49ede03f95c.svg" style="width:415.00pt;height:14.00pt;vertical-align:-4.00pt" alt="C_T^{wet} = C_T\,(1 - k_{T,r} R), \qquad C_P^{wet} = C_P\,(1 + k_{P,r} R), \qquad k_{T,r}, k_{P,r} \in [0,\ 2\times10^{-3}]\ \mathrm{per\ mm/h}"></td></tr></table><span class="eqnum">(10.5)</span></div>
+<p>A default of <img class="im" src="eq/ecd24bef3d72dceb.svg" style="width:22.00pt;height:11.00pt;vertical-align:-1.00pt" alt="10^{-3}"> gives a 5 % thrust loss and 5 % power increase at 50 mm/h. Fixed wings in very heavy
+rain lose maximum lift and gain drag in the same way; apply the same form to <img class="im" src="eq/e4dc1e3b8af79863.svg" style="width:30.00pt;height:11.00pt;vertical-align:-3.00pt" alt="C_{L,max}"> and <img class="im" src="eq/dddf10374e3eb95b.svg" style="width:19.00pt;height:10.00pt;vertical-align:-2.00pt" alt="C_{D0}">.
+Collected water adds mass: a few grams on a small drone (allow 5–20 g), more on large airframes with flat upper
+surfaces. Finally, rain cools the battery (Chapter 5), raising its resistance.</p>
+<h3>Electronics</h3>
+<p>Water ingress is the realistic failure mode in rain. If a scenario needs it, give each drone an ingress-protection
+class and a failure hazard rate in rain, <img class="im" src="eq/18a2df94d859b118.svg" style="width:57.00pt;height:13.00pt;vertical-align:-4.00pt" alt="\lambda_f = \lambda_0 R/R_{ref}"> for unsealed airframes and zero for
+sealed ones, and draw failures from it. The values are a scenario choice, not physics.</p>
+
+<h2 id="sec-s-10-3"><span class="secnum">10.3</span>Visibility and cameras</h2>
+<p>Each drop removes light from a beam. For drops much larger than the wavelength, the extinction cross-section is
+twice the geometric area. Integrating over the Marshall–Palmer distribution gives a closed form for the extinction
+coefficient:</p>
+<div class="eq" id="eq-extinction"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/5d190fe9305b2bd6.svg" style="width:219.00pt;height:25.00pt;vertical-align:-10.00pt" alt="\sigma_{ext} = \int_0^{\infty} 2\cdot\dfrac{\pi D^2}{4} N(D)\,\mathrm{d}D = \dfrac{\pi N_0}{\Lambda^3}\times10^{-6}\ \ \mathrm{m^{-1}}"></td></tr></table><span class="eqnum">(10.6)</span></div>
+<p>Koschmieder's law turns this into the meteorological visibility, the distance at which contrast falls to 2 %:</p>
+<div class="eq" id="eq-kosch"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/73ba92e5d0f50e2b.svg" style="width:60.00pt;height:20.00pt;vertical-align:-7.00pt" alt="V_{vis} = \dfrac{3.912}{\sigma_{ext}}"></td></tr></table><span class="eqnum">(10.7)</span></div>
+<figure id="fig-raineffects"><img src="../figs/f_rain_effects.svg" style="width:96%"><figcaption><b>Figure 10.3.</b> Left: visibility against rain rate from <a class="ref" href="#eq-extinction">(10.6)</a> and
+<a class="ref" href="#eq-kosch">(10.7)</a>. Right: maximum radio-link range against rain rate for a link that reaches 10 km in clear air with no
+spare margin.</figcaption></figure>
+<p>The result is 2.5 km at 10 mm/h and 0.9 km at 50 mm/h, matching observed visibilities in heavy rain. For an
+imaging sensor, the apparent contrast of an object at range <img class="im" src="eq/fc050cc23a521701.svg" style="width:5.00pt;height:6.00pt;vertical-align:-0.00pt" alt="r"> falls as</p>
+<div class="eq" id="eq-contrast"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/5aa70b9444266ce1.svg" style="width:76.00pt;height:12.00pt;vertical-align:-3.00pt" alt="C(r) = C_0\,e^{-\sigma_{ext} r}"></td></tr></table><span class="eqnum">(10.8)</span></div>
+<p>so feed the factor <img class="im" src="eq/9ded2dbc6eeda44b.svg" style="width:27.00pt;height:9.00pt;vertical-align:-1.00pt" alt="e^{-\sigma_{ext} r}"> into the camera detection or identification model in the project.
+Because raindrops are far larger than both visible and thermal-infrared wavelengths, thermal cameras are attenuated by
+rain about as much as visible ones. They do better in darkness, not in rain. Drops on the lens add further loss;
+model them as an extra degradation that grows with rain rate and airspeed.</p>
+
+<h2 id="sec-s-10-4"><span class="secnum">10.4</span>Radio links</h2>
+<p>Rain absorbs and scatters radio waves. The ITU-R recommendation P.838-3 gives the <b>specific attenuation</b> as a
+power law in rain rate:</p>
+<div class="eq" id="eq-itu"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/22566fb476993f33.svg" style="width:92.00pt;height:12.00pt;vertical-align:-3.00pt" alt="\gamma_R = k\,R^{\alpha}\ \ [\mathrm{dB/km}]"></td></tr></table><span class="eqnum">(10.9)</span></div>
+<div class="tbl" id="tab-itu"><div class="tcap"><b>Table 10.1.</b> Approximate P.838-3 coefficients for horizontal polarisation. Interpolate log k and α linearly in log f; check against the recommendation before relying on a value.</div>
+<table>
+<tr><th>f [GHz]</th><td class="n">1</td><td class="n">2</td><td class="n">4</td><td class="n">6</td><td class="n">8</td><td class="n">10</td><td class="n">12</td><td class="n">20</td><td class="n">30</td></tr>
+<tr><th>k</th><td class="n">2.59e-5</td><td class="n">8.47e-5</td><td class="n">1.07e-4</td><td class="n">7.06e-4</td><td class="n">4.12e-3</td><td class="n">1.22e-2</td><td class="n">2.39e-2</td><td class="n">9.16e-2</td><td class="n">0.240</td></tr>
+<tr><th>α</th><td class="n">0.969</td><td class="n">1.066</td><td class="n">1.601</td><td class="n">1.590</td><td class="n">1.391</td><td class="n">1.257</td><td class="n">1.183</td><td class="n">1.057</td><td class="n">0.949</td></tr>
+</table>
+</div>
+<p>At 50 mm/h this gives 0.01 dB/km at 2.4 GHz (negligible), 0.3 dB/km at 5.8 GHz (noticeable over kilometres) and
+1.7 dB/km at 10 GHz (severe). In a link budget, rain adds to free-space path loss:</p>
+<div class="eq" id="eq-linkbudget"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/5a49e924affbe390.svg" style="width:335.00pt;height:21.00pt;vertical-align:-5.00pt" alt="P_r = P_t + G_t + G_r - 20\log_{10}\dfrac{4\pi d f}{c} - \gamma_R\, d_{rain} - L_{misc}, \qquad M = P_r - P_{r,min}"></td></tr></table><span class="eqnum">(10.10)</span></div>
+<p>where <img class="im" src="eq/f1694b6e2159e846.svg" style="width:20.00pt;height:11.00pt;vertical-align:-2.00pt" alt="d_{rain}"> is the part of the path inside rain. Because free-space loss grows only logarithmically
+with distance while rain loss grows linearly, rain bites hardest on long links (<a class="ref" href="#fig-raineffects">Figure 10.3</a>, right).
+A 5.8 GHz link that just reaches 10 km in clear air reaches about 7.7 km in 50 mm/h rain.</p>
+<div class="box code"><div class="boxhead">In the PATR code</div>This is the main coupling between weather and the PATR scheduler. Compute the link margin <img class="im" src="eq/3210de01d3218944.svg" style="width:10.00pt;height:8.00pt;vertical-align:-0.00pt" alt="M">
+for every drone–ground or drone–relay link at each scheduler tick. A channel is usable when <img class="im" src="eq/a61a511247d501dd.svg" style="width:27.00pt;height:11.00pt;vertical-align:-2.00pt" alt="M \geq 0">, and its
+data rate can be scaled with Shannon's formula <img class="im" src="eq/894d8904649681c1.svg" style="width:95.00pt;height:12.00pt;vertical-align:-3.00pt" alt="C = B\log_2(1 + \mathrm{SNR})">, which lengthens service times
+as margin shrinks. Rain then shows up naturally as fewer usable channels and longer transmissions, and so as more
+missed deadlines, for the scheduling strategies to cope with.</div>
+
+<h2 id="sec-s-10-5"><span class="secnum">10.5</span>Rain in space and time</h2>
+<p>A scenario needs a rain field <img class="im" src="eq/191f19bea1aad3e4.svg" style="width:30.00pt;height:12.00pt;vertical-align:-3.00pt" alt="R(\mathbf{p}, t)">. Two levels are useful:</p>
+<ul>
+<li><b>Scripted:</b> a piecewise-linear <img class="im" src="eq/23424baa128a3d9a.svg" style="width:19.00pt;height:12.00pt;vertical-align:-3.00pt" alt="R(t)"> applied everywhere, for example dry, then 40 mm/h for ten minutes, then easing.
+Simple and reproducible.</li>
+<li><b>Rain cells:</b> convective showers are a few kilometres across and drift with the wind. Model each as
+<img class="im" src="eq/b82a2052321027ab.svg" style="width:156.00pt;height:13.00pt;vertical-align:-4.00pt" alt="R(\mathbf{p}, t) = R_{peak}\,\exp(-\|\mathbf{p} - \mathbf{c}(t)\|/r_c)"> with <img class="im" src="eq/063a3c49b3631597.svg" style="width:26.00pt;height:11.00pt;vertical-align:-2.00pt" alt="r_c \approx 1">–3 km and centre
+<img class="im" src="eq/a84cc07386deeb08.svg" style="width:17.00pt;height:12.00pt;vertical-align:-3.00pt" alt="\mathbf{c}(t)"> moving with the mean wind. Sum several cells. Then some links cross rain and others do not,
+which is realistic and makes the scheduling problem richer.</li>
+</ul>
+<p>Whichever is used, raise turbulence to "moderate" inside heavy rain and lower the battery temperature.</p>
+
+<h2 id="sec-s-10-6"><span class="secnum">10.6</span>What rain should look like</h2>
+<p>For the viewer, render each drop as a streak, because a camera exposure integrates its motion. The streak length is</p>
+<div class="eq" id="eq-streak"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/7d9f1f3eebe038f7.svg" style="width:228.00pt;height:13.00pt;vertical-align:-4.00pt" alt="\ell = \|\mathbf{v}_{drop} - \mathbf{v}_{cam}\|\, T_{exp}, \qquad \mathbf{v}_{drop} = (0, 0, v_t) + \mathbf{w}"></td></tr></table><span class="eqnum">(10.11)</span></div>
+<p>so streaks slant with the wind and stretch when the camera moves. The number density of visible drops (diameter above
+about 0.5 mm) is <img class="im" src="eq/72ef3102d5c6a0ca.svg" style="width:128.00pt;height:19.00pt;vertical-align:-7.00pt" alt="\int_{0.5}^{\infty} N(D)\,\mathrm{d}D = (N_0/\Lambda)\,e^{-0.5\Lambda}">: about 900 per cubic metre at
+10 mm/h and 1800 at 50 mm/h. Use it to scale the particle emission rate. Add ground splashes, darker and glossier wet
+surfaces, haze with the extinction coefficient <a class="ref" href="#eq-extinction">(10.6)</a>, and drops on the drone camera's lens for the
+on-board views.</p>
+</section></body></html>

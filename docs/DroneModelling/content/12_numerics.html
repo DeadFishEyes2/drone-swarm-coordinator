@@ -1,0 +1,94 @@
+<chapter id="numerics" title="Numerical simulation and validation">
+
+<p>The equations are now complete. This chapter is about solving them on a computer correctly, fast enough, and
+reproducibly, and about convincing yourself (and an examiner) that the results are right.</p>
+
+<h2>Choosing an integrator</h2>
+<p>The model is an ODE <m>\dot{\mathbf{x}} = f(\mathbf{x}, \mathbf{u}, t)</m>. Three integrators cover all needs:</p>
+<eq id="integrators">\mathrm{Euler:} &\quad \mathbf{x}_{k+1} = \mathbf{x}_k + \Delta t\, f(\mathbf{x}_k) \\ \mathrm{Semi\ implicit\ Euler:} &\quad \mathbf{v}_{k+1} = \mathbf{v}_k + \Delta t\,\mathbf{a}(\mathbf{x}_k), \quad \mathbf{p}_{k+1} = \mathbf{p}_k + \Delta t\,\mathbf{v}_{k+1} \\ \mathrm{RK4:} &\quad \mathbf{x}_{k+1} = \mathbf{x}_k + \frac{\Delta t}{6}(\mathbf{k}_1 + 2\mathbf{k}_2 + 2\mathbf{k}_3 + \mathbf{k}_4)</eq>
+<p>with the usual RK4 stages <m>\mathbf{k}_1 = f(\mathbf{x}_k)</m>, <m>\mathbf{k}_2 = f(\mathbf{x}_k + \frac{\Delta t}{2}\mathbf{k}_1)</m>,
+<m>\mathbf{k}_3 = f(\mathbf{x}_k + \frac{\Delta t}{2}\mathbf{k}_2)</m>, <m>\mathbf{k}_4 = f(\mathbf{x}_k + \Delta t\,\mathbf{k}_3)</m>.
+For a linear mode <m>\dot x = \lambda x</m>, each scheme multiplies the state by a polynomial in
+<m>\lambda\Delta t</m> per step, and it is stable when that polynomial has magnitude below one
+(<ref fig="integrators"/>, left).</p>
+<fig id="integrators" src="f_integrators.svg" w="96">Left: stability regions in the complex <m>\lambda\Delta t</m> plane.
+Right: error after 0.5 s on a lightly damped 30 rad/s oscillator, typical of a closed attitude loop. RK4 is about a million
+times more accurate than Euler at 1 ms.</fig>
+<p>The fastest modes set the step:</p>
+<ul>
+<li><b>Motor lag:</b> <m>\lambda = -1/\tau_m = -40\ \mathrm{s^{-1}}</m>. Euler is stable for <m>\Delta t &lt; 2\tau_m = 50</m> ms but
+accurate only below about <m>\tau_m/10</m>.</li>
+<li><b>Closed rate loop:</b> poles near 40 rad/s with modest damping, nearly on the imaginary axis. Euler adds
+artificial energy to such modes; RK4 and semi-implicit Euler do not.</li>
+<li><b>Controller sample rate:</b> the physics step should divide the fastest controller period, so that control updates
+fall on integration steps.</li>
+</ul>
+<box kind="key">For L2, use RK4 at <m>\Delta t = 1</m> ms (0.5 ms for drones with small, fast propellers), with
+inputs held constant over the step. Renormalise the quaternion after each step. For L1, semi-implicit Euler at
+20 ms is enough, because L1 has no fast modes.</box>
+
+<h2>Multi-rate scheduling</h2>
+<p>Different parts of the system run at different rates, just as on a real drone (<ref fig="multirate"/>). Implement one
+fixed base step and run each task every <m>k</m>-th step. Never let a fixed-step simulation depend on wall-clock time
+or the rendering frame rate.</p>
+<fig id="multirate" src="f_multirate.svg" w="92">A multi-rate schedule over 100 ms. Physics at 1 kHz; rate, attitude and
+position loops at decreasing rates; the scheduler and the replay log slower still.</fig>
+
+<h2>Determinism and reproducibility</h2>
+<ul>
+<li><b>Fixed steps only.</b> Identical inputs must give identical outputs; variable-step solvers and frame-rate-dependent
+updates break this.</li>
+<li><b>Random numbers:</b> give each stochastic process (gusts per drone, rain cells, failures, sensor noise) its own
+generator seeded from the run seed and a fixed identifier. Then adding a drone does not change the gusts that the
+other drones feel.</li>
+<li><b>Floating point:</b> use <code>double</code> in the Core. Results are then reproducible on the same platform; do not
+promise bit-identical results across CPUs.</li>
+<li><b>No engine physics in the Core.</b> Unity's physics engine is not deterministic across frame rates and must not
+drive the experiment results. Unity only displays the logged state.</li>
+</ul>
+
+<h2>Cost and time acceleration</h2>
+<p>One L2 step for a quad (four rotor evaluations, rigid body, motors, battery, wind) costs a few microseconds in C#;
+RK4 multiplies that by four. Rough budgets:</p>
+<tbl id="cost" caption="Rough CPU budgets for a 10-minute scenario on one core.">
+<table>
+<tr><th>Case</th><th>Steps</th><th>Time per run</th></tr>
+<tr><td>L2, 50 drones, RK4 at 1 kHz</td><td class="n">3×10<sup>7</sup> drone-steps × 4 stages</td><td class="n">a few minutes</td></tr>
+<tr><td>L1, 50 drones, 50 Hz</td><td class="n">1.5×10<sup>6</sup> drone-steps</td><td class="n">about a second</td></tr>
+<tr><td>Live 3D, 10 drones at L2</td><td class="n">10<sup>4</sup> drone-steps per second</td><td class="n">well within real time</td></tr>
+</table>
+</tbl>
+<p>So live views run L2 comfortably, and batch experiments run L1 hundreds of times faster than real time. Runs are
+independent, so a parameter sweep parallelises perfectly across cores.</p>
+
+<h2>Validation</h2>
+<p>A simulator is only as credible as the checks it passes. Build these as automated tests in the Core.</p>
+<h3>Analytic checks</h3>
+<tbl id="tests" caption="Unit tests with expected values for the Q10 reference quad.">
+<table>
+<tr><th>Test</th><th>Expected result</th></tr>
+<tr><td>Free fall, rotors off, no drag</td><td><m>z(t) = \frac{1}{2}g t^2</m> to integrator precision</td></tr>
+<tr><td>Steady hover, sea level</td><td>6150 rpm, 9.9 A and 7.87 V per motor, 327 W from the battery</td></tr>
+<tr><td>Motor step response</td><td>first-order with <m>\tau_m \approx 25</m> ms (<ref fig="motorstep"/>)</td></tr>
+<tr><td>Full-throttle static thrust</td><td>17.3 N per rotor, thrust-to-weight 2.9</td></tr>
+<tr><td>Hover endurance, 74 Wh pack</td><td>11–12 min to the 3.5 V/cell threshold</td></tr>
+<tr><td>Torque-free spin about a principal axis</td><td>constant <m>\boldsymbol{\omega}</m>, unit quaternion norm preserved</td></tr>
+<tr><td>Hover in 5 m/s steady wind</td><td>stays in place, tilted into the wind; zero drift with the integrator active</td></tr>
+<tr><td>Dryden generator</td><td>sample standard deviations and spectrum match <ref eq="drydenparams"/> (<ref fig="dryden"/>)</td></tr>
+<tr><td>Rain integrals</td><td><ref eq="rainint"/> returns the nominal rate within 15 % (exact after scaling <m>N_0</m>)</td></tr>
+<tr><td>Quaternion to Unity</td><td>the three orientation checks of Chapter 3</td></tr>
+</table>
+</tbl>
+<h3>Cross-level validation</h3>
+<p>The key test for the experiment pipeline compares the L1 and L2 models on the same mission. <ref fig="validation"/>
+shows a 600 m dash by the Q10: the L1 point mass with the power curve of Chapter 4, against a planar rigid-body model
+with motors, mixer and the control cascade. Arrival times differ by 0.2 s (0.7 %) and energy by 2.5 %. If the
+reported metrics depend on time and energy at this level of accuracy, batch runs at L1 are justified. Repeat the
+comparison in wind and rain, and report the agreement in the project write-up.</p>
+<fig id="validation" src="f_validation.svg" w="96">L1 against L2 for a 600 m dash. The rigid-body model accelerates slightly
+later, because it must first pitch over, but uses about the same energy.</fig>
+<h3>Plausibility against real vehicles</h3>
+<p>Finally, compare headline numbers with published figures for vehicles of the same class: hover endurance,
+maximum speed, best-range speed, power at cruise, and stall speed for fixed wings. Small mismatches are fine; a
+factor of two means a parameter is wrong. The scaling relations in Chapter 13 help locate which one.</p>
+</chapter>

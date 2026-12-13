@@ -1,0 +1,190 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Modelling Drones</title><style>@page { size: A4; margin: 20mm 19mm 20mm 19mm;
+  @bottom-center { content: counter(page); font: 9pt "Segoe UI", sans-serif; color: #555; } }
+@page :first { @bottom-center { content: none; } }
+:root { --ink: #1a1a1a; --accent: #1f4e79; --muted: #5a6470; }
+html { font-size: 10.6pt; }
+body { font-family: Cambria, "Times New Roman", serif; color: var(--ink); line-height: 1.42; margin: 0;
+  text-align: justify; hyphens: auto; background: #fff; }
+p { margin: 0 0 0.62em 0; orphans: 3; widows: 3; }
+a { color: inherit; text-decoration: none; }
+a.ref { color: var(--accent); }
+h1, h2, h3, h4 { font-family: "Segoe UI", Calibri, sans-serif; color: var(--accent); text-align: left;
+  break-after: avoid; hyphens: none; }
+h1.chapter { font-size: 22pt; font-weight: 600; margin: 0 0 1.1em 0; padding-bottom: 0.35em;
+  border-bottom: 2px solid var(--accent); }
+.chnum { display: block; font-size: 11pt; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 0.25em; }
+section.chap, section.toc { break-before: page; }
+h2 { font-size: 14pt; font-weight: 600; margin: 1.35em 0 0.5em 0; }
+.secnum { display: inline-block; min-width: 2.6em; color: var(--muted); }
+h3 { font-size: 11.4pt; font-weight: 600; margin: 1.1em 0 0.35em 0; color: #2b2b2b; }
+ul, ol { margin: 0.2em 0 0.7em 0; padding-left: 1.5em; }
+li { margin-bottom: 0.22em; }
+img.im { display: inline-block; }
+.eq { position: relative; margin: 0.55em 0 0.75em 0; break-inside: avoid; }
+table.eqt { margin: 0 auto; border-collapse: collapse; }
+table.eqt td { padding: 0.12em 0; vertical-align: middle; }
+table.eqt td.l { text-align: right; padding-right: 0.15em; }
+table.eqt td.r { text-align: left; }
+table.eqt td.c { text-align: center; }
+.eqnum { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 10pt; color: #333; }
+.mat { display: inline-block; vertical-align: middle; margin: 0 0.25em; position: relative; }
+.mat table { border-collapse: separate; border-spacing: 0.55em 0.05em; border-left: 1.1px solid #222;
+  border-right: 1.1px solid #222; padding: 0.05em 0.1em; }
+.mat::before, .mat::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4px;
+  border-top: 1.1px solid #222; border-bottom: 1.1px solid #222; }
+.mat::before { left: 0; } .mat::after { right: 0; }
+.mat td { text-align: center; padding: 0.05em 0; }
+figure { margin: 1em 0 1.1em 0; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; }
+figcaption { font-size: 9.4pt; color: #333; margin-top: 0.35em; text-align: left; padding: 0 4%; line-height: 1.35; }
+.tbl { margin: 0.9em 0 1.1em 0; break-inside: avoid; }
+.tcap { font-size: 9.4pt; color: #333; margin-bottom: 0.35em; }
+.tbl table, table.plain { border-collapse: collapse; width: 100%; font-size: 9.4pt; line-height: 1.3; }
+.tbl th, .tbl td { border-bottom: 1px solid #c9d1da; padding: 0.28em 0.45em; text-align: left; vertical-align: top; }
+.tbl th { background: #e9eff5; color: #1f3550; font-family: "Segoe UI", sans-serif; font-weight: 600; font-size: 8.9pt; }
+.tbl td.n { text-align: right; white-space: nowrap; }
+.box { border-left: 4px solid var(--accent); background: #f2f6fa; padding: 0.55em 0.85em 0.35em 0.85em;
+  margin: 0.9em 0 1em 0; break-inside: avoid; }
+.box .boxhead { font-family: "Segoe UI", sans-serif; font-weight: 600; font-size: 9.6pt; color: var(--accent);
+  margin-bottom: 0.3em; text-transform: none; }
+.box.analogy { border-color: #2e7d32; background: #f1f8f1; } .box.analogy .boxhead { color: #2e7d32; }
+.box.example { border-color: #8a5a00; background: #fbf6ec; } .box.example .boxhead { color: #8a5a00; }
+.box.code { border-color: #5b3f8c; background: #f5f2fa; } .box.code .boxhead { color: #5b3f8c; }
+.box.warn { border-color: #b23b3b; background: #fbf1f1; } .box.warn .boxhead { color: #b23b3b; }
+code, pre { font-family: Consolas, "Courier New", monospace; font-size: 9pt; }
+pre { background: #f5f5f5; border: 1px solid #ddd; padding: 0.55em 0.75em; white-space: pre-wrap; text-align: left;
+  break-inside: avoid; line-height: 1.32; margin: 0.6em 0 0.9em 0; }
+.toc .t1 { margin-top: 0.55em; font-family: "Segoe UI", sans-serif; font-weight: 600; font-size: 10.6pt; }
+.toc .t2 { font-size: 9.9pt; margin-left: 2.2em; }
+.toc a { display: flex; align-items: baseline; }
+.toc .tn { min-width: 2.4em; color: var(--muted); }
+.toc .dots { flex: 1; border-bottom: 1px dotted #aaa; margin: 0 0.4em; transform: translateY(-0.25em); }
+.toc .tp { min-width: 1.6em; text-align: right; }
+.title { height: 250mm; display: flex; flex-direction: column; justify-content: center; text-align: left; }
+.title .kicker { font-family: "Segoe UI", sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
+  font-size: 10pt; }
+.title h1 { font-family: "Segoe UI", sans-serif; font-size: 30pt; color: var(--accent); margin: 0.2em 0 0.2em 0;
+  line-height: 1.12; font-weight: 600; }
+.title .sub { font-size: 14pt; color: #333; margin-bottom: 1.4em; }
+.title .meta { font-size: 10pt; color: var(--muted); border-top: 1px solid #c9d1da; padding-top: 0.8em; }
+.cols2 { columns: 2; column-gap: 2em; }
+.small { font-size: 9.3pt; }
+</style></head><body><section class="chap"><h1 id="ch-patr" class="chapter"><span class="chnum">Chapter 13</span><span class="chtitle">Putting it into PATR</span></h1>
+
+<p>This chapter maps the book onto the PATR code base: where each model lives, what the interfaces look like, which
+parameters to use, and in what order to build it.</p>
+
+<h2 id="sec-s-13-1"><span class="secnum">13.1</span>Architecture</h2>
+<p>The existing project already separates an engine-independent C# Core (scenarios, strategies, scheduling, the
+headless experiment runner) from the Unity viewer, which replays a trace. The flight models slot into the Core, so
+they run identically in batch and live modes (<a class="ref" href="#fig-architecture">Figure 13.1</a>).</p>
+<figure id="fig-architecture"><img src="../figs/f_architecture.svg" style="width:98%"><figcaption><b>Figure 13.1.</b> Proposed structure. New modules (red: flight, green: environment and
+communications) live in the deterministic Core; the viewer only reads the trace.</figcaption></figure>
+<div class="tbl" id="tab-modules"><div class="tcap"><b>Table 13.1.</b> New Core modules and the chapters that define them.</div>
+<table>
+<tr><th>Module</th><th>Contents</th><th>Chapter</th></tr>
+<tr><td><code>Env/Atmosphere</code></td><td>ISA density, temperature offset</td><td>9</td></tr>
+<tr><td><code>Env/Wind</code></td><td>mean wind and shear, Dryden gusts per drone, discrete gusts</td><td>9</td></tr>
+<tr><td><code>Env/Rain</code></td><td>rain field R(p, t), extinction, water content</td><td>10</td></tr>
+<tr><td><code>Comms/Link</code></td><td>link budget with rain attenuation; margin to channel usability and data rate</td><td>10</td></tr>
+<tr><td><code>Flight/Propulsion</code></td><td>rotor model, motor and ESC, Thevenin battery</td><td>4, 5</td></tr>
+<tr><td><code>Flight/Multirotor</code></td><td>L1 point mass and L2 rigid body, mixer, airframe drag</td><td>3, 6</td></tr>
+<tr><td><code>Flight/FixedWing</code></td><td>3-DOF point mass, performance, L1 path following</td><td>8</td></tr>
+<tr><td><code>Flight/Control</code></td><td>cascade, saturation handling, thrust-to-voltage inversion</td><td>7</td></tr>
+<tr><td><code>Sim/Integrators</code></td><td>RK4, semi-implicit Euler, multi-rate task runner</td><td>12</td></tr>
+</table>
+</div>
+
+<h2 id="sec-s-13-2"><span class="secnum">13.2</span>Interfaces</h2>
+<p>One interface for every vehicle and fidelity level keeps the scheduler and scenarios unaware of the physics
+details:</p>
+<pre>public interface IFlightModel
+{
+    FidelityLevel Level { get; }                 // L0, L1, L2
+    VehicleState State { get; }                  // p, v (NED), q, omega, rotor speeds, SoC, energy used
+    void Command(in FlightCommand cmd);          // position / velocity / waypoint setpoint, or hold
+    void Step(double dt, in Environment env);    // advances physics + control by dt (fixed)
+}
+
+public readonly struct Environment               // sampled at the vehicle position each step
+{
+    public readonly double Rho;                  // air density [kg/m^3]
+    public readonly Vector3d Wind;               // mean + gust, NED [m/s]
+    public readonly double RainRate;             // [mm/h]
+}
+
+public interface ILinkModel
+{
+    double MarginDb(in VehicleState a, in VehicleState b, double rainAlongPathDbPerKm, double freqGHz);
+}</pre>
+<p>The scheduler asks the link model for margins each tick and converts them into usable channels and service times
+(Chapter 10). The rest of the Core does not need to know whether a drone is simulated at L1 or L2.</p>
+
+<h2 id="sec-s-13-3"><span class="secnum">13.3</span>What to log for the viewer</h2>
+<p>The trace is the only thing the viewer sees. At 30 Hz per drone, record position and attitude, the speed of every
+rotor (a 16-bit float is plenty), state of charge and link margin. Globally, record the rain field and mean wind.
+The viewer integrates blade azimuths from the logged speeds (Chapter 11), converts NED to Unity (Chapter 3) and
+scales rain particles and haze from the rain rate (Chapter 10). Thirty hertz is well below the rotor frequency, but
+that does not matter: the speeds change slowly (the motor time constant is 25 ms or more), and the azimuth is
+reconstructed by integration, not sampled.</p>
+
+<h2 id="sec-s-13-4"><span class="secnum">13.4</span>Parameters</h2>
+<div class="tbl" id="tab-q10"><div class="tcap"><b>Table 13.2.</b> Q10 reference quadcopter (plausible estimates, self-consistent).</div>
+<table>
+<tr><th>Parameter</th><th>Value</th><th>Parameter</th><th>Value</th></tr>
+<tr><td>Mass</td><td class="n">2.4 kg</td><td>Inertia J<sub>x</sub>, J<sub>y</sub>, J<sub>z</sub></td><td class="n">0.025, 0.025, 0.045 kg·m²</td></tr>
+<tr><td>Arm length</td><td class="n">0.215 m</td><td>Propeller</td><td class="n">10×4.5 in, 2 blades</td></tr>
+<tr><td>C<sub>T</sub>, C<sub>P</sub> (static)</td><td class="n">0.11, 0.045</td><td>k<sub>T</sub>, k<sub>Q</sub></td><td class="n">1.42e-5, 2.35e-7</td></tr>
+<tr><td>Motor K<sub>v</sub>, R, I<sub>0</sub></td><td class="n">920 rpm/V, 0.12 Ω, 0.5 A</td><td>Rotor inertia</td><td class="n">3.0e-5 kg·m²</td></tr>
+<tr><td>Battery</td><td class="n">4S LiPo 5 Ah, 74 Wh</td><td>R<sub>0</sub>, R<sub>1</sub>, R<sub>1</sub>C<sub>1</sub> (pack)</td><td class="n">48 mΩ, 32 mΩ, 16 s</td></tr>
+<tr><td>Drag area (front, top)</td><td class="n">0.025, 0.06 m²</td><td>ESC efficiency</td><td class="n">0.95</td></tr>
+<tr><td>Hover speed, power</td><td class="n">6150 rpm, 327 W</td><td>Motor time constant</td><td class="n">25 ms</td></tr>
+<tr><td>Max thrust, T/W</td><td class="n">69 N, 2.9</td><td>Hover endurance</td><td class="n">11.5 min</td></tr>
+</table>
+</div>
+<div class="tbl" id="tab-r10"><div class="tcap"><b>Table 13.3.</b> R-10 reference fixed-wing (plausible estimates, self-consistent).</div>
+<table>
+<tr><th>Parameter</th><th>Value</th><th>Parameter</th><th>Value</th></tr>
+<tr><td>Mass</td><td class="n">10 kg</td><td>Wing area, span</td><td class="n">0.55 m², 2.7 m</td></tr>
+<tr><td>Aspect ratio, e</td><td class="n">13.3, 0.8</td><td>C<sub>D0</sub>, K</td><td class="n">0.040, 0.030</td></tr>
+<tr><td>C<sub>L,max</sub></td><td class="n">1.3</td><td>(L/D)<sub>max</sub></td><td class="n">14.4</td></tr>
+<tr><td>Stall speed</td><td class="n">15.0 m/s</td><td>Cruise speed</td><td class="n">22 m/s</td></tr>
+<tr><td>Propeller, motor efficiency</td><td class="n">0.65, 0.85</td><td>Cruise electrical power</td><td class="n">330 W</td></tr>
+<tr><td>Battery</td><td class="n">Li-ion 600 Wh</td><td>Endurance at cruise</td><td class="n">about 1.5 h</td></tr>
+<tr><td>Bank limit, bank lag</td><td class="n">40°, 0.4 s</td><td>L1 period</td><td class="n">20 s</td></tr>
+</table>
+</div>
+
+<h2 id="sec-s-13-5"><span class="secnum">13.5</span>Scaling to the other airframes</h2>
+<p>The project uses several airframe sizes. Rather than inventing each set of numbers independently, scale them with
+the physics of Chapter 4 so that they stay consistent: hover power per rotor <img class="im" src="eq/b53650d2af59a6f2.svg" style="width:42.00pt;height:11.00pt;vertical-align:-1.00pt" alt="\propto T^{3/2}/D">, rotor speed
+<img class="im" src="eq/b9fe83a3743ec6d6.svg" style="width:49.00pt;height:17.00pt;vertical-align:-4.00pt" alt="\propto \sqrt{T}/D^2">, rotor inertia <img class="im" src="eq/9c14cdae21640576.svg" style="width:26.00pt;height:11.00pt;vertical-align:-0.00pt" alt="\propto D^5"> roughly, and so slower motor time constants for big
+propellers. <a class="ref" href="#tab-scaling">Table 13.4</a> applies momentum theory (<img class="im" src="eq/7901fa27e400c08b.svg" style="width:49.00pt;height:10.00pt;vertical-align:-1.00pt" alt="FM = 0.65">, drive-train efficiency 0.81, 10 W avionics,
+85 % usable energy) to representative multirotors.</p>
+<div class="tbl" id="tab-scaling"><div class="tcap"><b>Table 13.4.</b> Hover figures for representative multirotor airframes from momentum theory.</div>
+<table>
+<tr><th>Airframe</th><th>Mass</th><th>Rotors × diameter</th><th>Hover rpm</th><th>Battery power</th><th>Battery</th><th>Hover endurance</th></tr>
+<tr><td>Small fast quad</td><td class="n">1.8 kg</td><td class="n">4 × 0.18 m (7 in)</td><td class="n">10 800</td><td class="n">296 W</td><td class="n">44 Wh</td><td class="n">7.6 min</td></tr>
+<tr><td>Q10 class quad</td><td class="n">2.4 kg</td><td class="n">4 × 0.25 m (10 in)</td><td class="n">6 150</td><td class="n">319 W</td><td class="n">74 Wh</td><td class="n">11.8 min</td></tr>
+<tr><td>Relay hexa with mast</td><td class="n">7 kg</td><td class="n">6 × 0.42 m (16.5 in)</td><td class="n">3 140</td><td class="n">770 W</td><td class="n">355 Wh</td><td class="n">23.5 min</td></tr>
+<tr><td>Large hexa</td><td class="n">14 kg</td><td class="n">6 × 0.60 m (24 in)</td><td class="n">2 170</td><td class="n">1 510 W</td><td class="n">710 Wh</td><td class="n">23.9 min</td></tr>
+<tr><td>Heavy-lift quad</td><td class="n">18 kg</td><td class="n">4 × 0.66 m (26 in)</td><td class="n">2 490</td><td class="n">2 450 W</td><td class="n">977 Wh</td><td class="n">20.3 min</td></tr>
+</table>
+</div>
+<p>The Q10 row differs slightly from the detailed motor model (319 W against 327 W) because it uses a generic
+drive-train efficiency; that is the size of error to expect from scaling alone.</p>
+
+<h2 id="sec-s-13-6"><span class="secnum">13.6</span>Build order</h2>
+<ol>
+<li><b>Environment:</b> atmosphere, mean wind, Dryden gusts, scripted rain. Test against <a class="ref" href="#tab-tests">Table 12.2</a>.</li>
+<li><b>Link model:</b> path loss plus rain attenuation; connect margin to channel usability in the scheduler. This
+alone makes weather matter to the experiments.</li>
+<li><b>L1 multirotor and fixed-wing</b> with power curves and battery energy; switch the batch runner to them.</li>
+<li><b>L2 multirotor:</b> rotor, motor, battery, rigid body, mixer, cascade. Validate against L1 (<a class="ref" href="#fig-validation">Figure 12.3</a>).</li>
+<li><b>Trace and viewer:</b> log rotor speeds, render blades and discs, rain particles and haze.</li>
+<li><b>Refinements:</b> rain cells, wet-rotor penalty, vortex ring state, failures, sensor noise, as the experiments need them.</li>
+</ol>
+<div class="box key"><div class="boxhead">Key idea</div>Steps 1–3 give most of the scientific value for the scheduling study: realistic timing, energy and
+link availability under weather. Steps 4–5 give the visual and physical realism, and they validate step 3.</div>
+</section></body></html>

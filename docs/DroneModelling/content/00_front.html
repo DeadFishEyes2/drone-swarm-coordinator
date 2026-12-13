@@ -1,0 +1,49 @@
+<chapter id="front" title="How to use this book" nonum>
+
+<p>This book has one job: give you everything you need to build a physically grounded drone simulator for the PATR
+project. That means rotors whose speed actually comes from a motor model, a battery that sags, an airframe that reacts
+to wind gusts and rain, and controllers that fly it. It is written for a <b>control engineer</b>. I assume you are
+comfortable with ODEs, state space, transfer functions, PID and cascaded loops, Laplace transforms, linearisation and
+sampling. I do <b>not</b> assume any fluid dynamics. Chapter 2 builds the small amount you need from scratch, and every
+aerodynamic result later in the book is tied back to a control-style view (gains, saturations, time constants,
+disturbances).</p>
+
+<h3>Structure</h3>
+<ul>
+<li><b>Part A, foundations (Chapters 1–3):</b> what the simulator must do, a fluid-dynamics primer, frames and rigid-body motion.</li>
+<li><b>Part B, propulsion (Chapters 4–5):</b> how a rotor makes thrust and costs power, then motors, speed controllers and batteries.</li>
+<li><b>Part C, vehicles and control (Chapters 6–8):</b> the complete multirotor model, its control system, and the fixed-wing model.</li>
+<li><b>Part D, environment (Chapters 9–10):</b> atmosphere, wind and turbulence, then rain, including its effect on
+flight, cameras and radio links (which feed the channel-scheduling core of PATR).</li>
+<li><b>Part E, putting it on screen and in code (Chapters 11–13):</b> rendering spinning blades honestly, numerical
+integration and validation, and how all of it maps onto the PATR code base.</li>
+</ul>
+
+<h3>Conventions</h3>
+<ul>
+<li>SI units throughout. Angles in radians inside equations, degrees in prose and plots.</li>
+<li>Vectors are bold (<m>\mathbf{v}</m>), matrices upright capitals (<m>R</m>, <m>J</m>). <m>\omega</m> is a rotor
+speed in rad/s, <m>\boldsymbol{\omega}</m> the body angular-rate vector. <m>n = \omega/2\pi</m> is rotor speed in rev/s.</li>
+<li>World frame: North–East–Down (NED). Body frame: Forward–Right–Down (FRD). This is the PX4/ArduPilot and aerospace
+convention. Chapter 3 gives the exact conversion to Unity's left-handed Y-up frame.</li>
+<li>Two reference vehicles are used in every worked example, so the numbers can be compared across chapters:
+the <b>Q10</b> quadcopter (2.4 kg, four 10-inch propellers) and the <b>R-10</b> fixed-wing (10 kg, 2.7 m span).
+Their full data are in <ref tab="q10"/> and <ref tab="r10"/>.</li>
+<li>Every plot in this book is computed by <code>Docs/DroneModelling/figures.py</code> from the equations in the text,
+so the code doubles as a reference implementation you can test your C# against.</li>
+</ul>
+
+<h3>Boxes</h3>
+<box kind="key">The one thing to remember from a section.</box>
+<box kind="analogy">A translation of the physics into control-engineering terms.</box>
+<box kind="example">Numbers, worked through for the reference vehicles.</box>
+<box kind="code">Where and how the idea lands in the PATR code.</box>
+<box kind="warn">A common mistake or a limit of the model.</box>
+
+<h3>Honesty about numbers</h3>
+<p>Physics constants (gravity, air density, the drop-size law) are exact or standard. Vehicle parameters are
+<i>plausible engineering estimates</i> for vehicles of this class, chosen to be self-consistent; they are not data
+for any specific product. A few effects, such as how much a wet propeller loses, are poorly quantified even in the
+research literature. Where that is the case the book says so and gives the effect as a tunable parameter with a
+suggested range, rather than pretending to precision.</p>
+</chapter>

@@ -1,0 +1,120 @@
+<chapter id="fluids" title="Fluid dynamics for control engineers">
+
+<p>This chapter builds the fluid dynamics the rest of the book needs, and nothing more. The tools are three
+conservation laws (mass, momentum, energy), one way of turning messy physics into a few coefficients (dimensional
+analysis), and a picture of how a wing makes lift. With these, rotor theory in Chapter 4 becomes a short derivation
+rather than a list of formulas to trust.</p>
+
+<h2>Air as a continuum</h2>
+<p>At the scales of a drone, air behaves as a continuous medium described by fields: velocity
+<m>\mathbf{u}(\mathbf{x},t)</m>, pressure <m>p</m>, density <m>\rho</m> and temperature <m>T</m>. Density, pressure
+and temperature are tied together by the ideal-gas law:</p>
+<eq id="idealgas">p = \rho\, R_{air}\, T, \qquad R_{air} = 287.05\ \mathrm{J\,kg^{-1}K^{-1}}</eq>
+<p>At sea level in the International Standard Atmosphere (ISA), <m>p = 101\,325</m> Pa and <m>T = 288.15</m> K,
+giving <m>\rho_0 = 1.225\ \mathrm{kg/m^3}</m>. Density matters more than anything else in this book: every
+aerodynamic force is proportional to it. Chapter 9 gives its variation with altitude and temperature.</p>
+<p>Air also has <b>viscosity</b> <m>\mu \approx 1.81\times10^{-5}</m> Pa·s: internal friction that resists sliding
+one layer of air over another. Viscosity is small, but it is the reason drag exists at all, and it decides whether
+flow stays attached to a surface.</p>
+
+<h2>Three conservation laws in control-volume form</h2>
+<p>For engineering purposes we rarely solve the full flow field. Instead we draw an imaginary box (a <i>control
+volume</i>) around something interesting and balance what flows in and out. This is exactly the bookkeeping you do
+when writing a state equation for a tank: <i>rate of change of stored quantity = inflow − outflow + sources</i>.</p>
+<p><b>Mass.</b> For steady flow, the mass flow rate through any cross-section of a stream tube is constant:</p>
+<eq id="massflow">\dot m = \rho\, A\, u = \mathrm{const}</eq>
+<p><b>Momentum (Newton's second law for a flow).</b> The net force <i>on</i> the air in the box equals the momentum
+flux leaving minus the momentum flux entering:</p>
+<eq id="momflux">\mathbf{F}_{on\ air} = \dot m\,(\mathbf{u}_{out} - \mathbf{u}_{in})</eq>
+<p>By Newton's third law, the air pushes back on the object with <m>-\mathbf{F}_{on\ air}</m>. This is how a rotor makes
+thrust: it accelerates air downward, and the reaction pushes the rotor up.</p>
+<p><b>Energy.</b> The power delivered to the air equals the rate at which its kinetic energy increases:</p>
+<eq id="energyflux">P = \frac{1}{2}\dot m\,(u_{out}^2 - u_{in}^2)</eq>
+<box kind="analogy">Equations <ref eq="massflow"/>–<ref eq="energyflux"/> are lumped-parameter balance equations,
+like Kirchhoff's laws. Momentum theory (Chapter 4) is nothing more than applying them to a stream tube through a rotor.
+Just as Kirchhoff's laws give you power without knowing what happens inside a component, momentum theory gives you the
+minimum power to make a given thrust without knowing anything about blade shape.</box>
+
+<h2>Bernoulli: pressure versus speed</h2>
+<p>Along a streamline of steady, low-speed flow with negligible viscosity, the sum of static pressure and
+<b>dynamic pressure</b> is constant:</p>
+<eq id="bernoulli">p + \frac{1}{2}\rho u^2 = p_0 \quad (\mathrm{const\ along\ a\ streamline})</eq>
+<p>Where air speeds up, its pressure drops. The quantity</p>
+<eq id="qdyn">q = \frac{1}{2}\rho V^2</eq>
+<p>is the dynamic pressure, the natural "pressure scale" of a flow at speed <m>V</m>. At 20 m/s,
+<m>q = 245</m> Pa: tiny compared with atmospheric pressure (0.24 %), but over a 1 m² wing that is 245 N.</p>
+<box kind="warn">Bernoulli does <i>not</i> apply across a rotor disc, because the rotor adds energy to the air.
+It applies separately above and below the disc. Chapter 4 uses it exactly that way.</box>
+
+<h2>Dimensionless coefficients</h2>
+<p>The force on a body in a flow depends on its size <m>l</m> (or area <m>S</m>), the speed <m>V</m>, density
+<m>\rho</m>, viscosity <m>\mu</m>, speed of sound <m>a</m>, and its shape and orientation. Dimensional analysis
+(Buckingham's Π theorem) says all of that collapses into</p>
+<eq id="coeff">F = q\, S\, C_F(\mathrm{shape},\ \alpha,\ Re,\ Ma)</eq>
+<p>The force coefficient <m>C_F</m> depends only on shape, angle and two dimensionless numbers:</p>
+<eq id="reynolds">Re = \frac{\rho V l}{\mu}, \qquad Ma = \frac{V}{a}, \quad a \approx 340\ \mathrm{m/s}</eq>
+<p>The <b>Reynolds number</b> compares inertia with viscous friction. The <b>Mach number</b> compares speed with the
+speed of sound. For our drones <m>Ma &lt; 0.3</m> everywhere except near propeller tips, so the flow is treated as
+incompressible. Reynolds numbers, on the other hand, are small: a 10-inch propeller blade section at 75 % radius
+moves at about 55 m/s with a 2 cm chord, so <m>Re \approx 7\times10^4</m>. An airliner wing is at
+<m>Re \approx 3\times10^7</m>. Small, slow surfaces suffer relatively more friction drag (<ref fig="clalpha"/>, right).</p>
+<box kind="analogy">Writing <m>F = q S C_F</m> is normalisation, the same move as describing a plant by its gain and
+time constant rather than raw component values. Once you have a coefficient curve for a shape, you can scale it
+to any speed or density. In the simulator, <m>q S</m> is a known signal and <m>C_F</m> is a static nonlinearity,
+usually a look-up table or a low-order polynomial.</box>
+
+<h2>How a wing makes lift</h2>
+<p>A wing section (airfoil) is shaped and angled so that it turns the oncoming flow downward. By the momentum law
+<ref eq="momflux"/>, turning the flow down produces an upward force. Equivalently, the air speeds up over the upper
+surface and its pressure drops (Bernoulli). Both descriptions are correct and give the same number. The force is
+split into two components (<ref fig="airfoil"/>):</p>
+<ul>
+<li><b>Lift</b> <m>L</m>: perpendicular to the oncoming flow (the <i>relative wind</i>).</li>
+<li><b>Drag</b> <m>D</m>: parallel to the relative wind, opposing motion.</li>
+</ul>
+<fig id="airfoil" src="f_airfoil.svg" w="70">An airfoil at angle of attack α. Lift is perpendicular to the relative wind,
+drag parallel to it. Forces act effectively at the quarter-chord point.</fig>
+<p>Per unit span, with chord <m>c</m>:</p>
+<eq id="liftdrag">\mathrm{d}L = \frac{1}{2}\rho U^2 c\, C_l(\alpha)\,\mathrm{d}r, \qquad \mathrm{d}D = \frac{1}{2}\rho U^2 c\, C_d(\alpha)\,\mathrm{d}r</eq>
+<p>The angle of attack <m>\alpha</m> is the angle between the chord line and the relative wind. Below stall, lift is
+very nearly linear in <m>\alpha</m>. Thin-airfoil theory gives the slope:</p>
+<eq id="thinairfoil">C_l = a_0\,(\alpha - \alpha_0), \qquad a_0 \approx 2\pi\ \mathrm{per\ radian}</eq>
+<p>where <m>\alpha_0</m> is slightly negative for a cambered (curved) airfoil. Real sections at low Reynolds number
+have <m>a_0 \approx 5.5</m>–<m>6</m>. Beyond about 12–15°, the flow can no longer follow the upper surface. It
+<b>separates</b>, lift collapses, and drag shoots up: this is <b>stall</b> (<ref fig="clalpha"/>, left).</p>
+<fig id="clalpha" src="f_clalpha.svg" w="95">Left: lift coefficient against angle of attack, linear up to stall.
+Right: drag polars. At small Reynolds numbers (small, slow surfaces) zero-lift drag is several times larger.</fig>
+<p>Drag on a section, or a whole aircraft, is well described by a <b>parabolic drag polar</b>:</p>
+<eq id="polar">C_D = C_{D0} + K\, C_L^2</eq>
+<p><m>C_{D0}</m> is the zero-lift drag (skin friction plus pressure drag of the shape). <m>K C_L^2</m> is the drag
+that comes with making lift. For a finite wing of aspect ratio <m>AR = b^2/S</m> (span squared over area), the
+<b>induced drag</b> factor is</p>
+<eq id="induceddrag">K = \frac{1}{\pi\, e\, AR}, \qquad e \approx 0.7\ \mathrm{to}\ 0.9</eq>
+<p>Induced drag exists because a finite wing leaves a downward-moving wake behind it, which tilts the local relative
+wind and hence the lift vector backward. Long, slender wings (high <m>AR</m>) have less of it. That is why
+long-endurance aircraft have long wings, and why a rotor blade, effectively a very long rotating wing, can be efficient.</p>
+<box kind="analogy"><m>C_l(\alpha)</m> is a gain with saturation: linear for small inputs, then a hard nonlinearity
+(stall) with hysteresis in practice. Controllers that ask for more lift than <m>C_{L,max}</m> provides will
+saturate, just like an actuator at its limit.</box>
+
+<h2>Bluff bodies</h2>
+<p>Fuselages, battery packs, cameras and drone frames are <i>bluff</i>: flow separates behind them, leaving a wide,
+low-pressure wake. Their drag is dominated by that wake and is roughly</p>
+<eq id="bluff">D = \frac{1}{2}\rho V^2 (C_D A), \qquad C_D \approx 0.8\ \mathrm{to}\ 1.2\ \mathrm{for\ boxy\ shapes}</eq>
+<p>The product <m>C_D A</m> (the <i>drag area</i>, in m²) is easier to estimate or measure than either factor
+separately. For the Q10 quad, <m>C_D A \approx 0.025\ \mathrm{m^2}</m>. Drag area changes with attitude, because a
+tilted quad shows more of its top surface to the flow. Chapter 6 handles that.</p>
+
+<h2>Summary of the toolkit</h2>
+<tbl id="fluidtools" caption="The fluid-dynamics results used in the rest of the book.">
+<table>
+<tr><th>Result</th><th>Equation</th><th>Used for</th></tr>
+<tr><td>Mass, momentum and energy balance</td><td><ref eq="massflow"/>–<ref eq="energyflux"/></td><td>rotor momentum theory (Ch. 4)</td></tr>
+<tr><td>Dynamic pressure, coefficients</td><td><ref eq="qdyn"/>, <ref eq="coeff"/></td><td>every force model</td></tr>
+<tr><td>Section lift and drag</td><td><ref eq="liftdrag"/>, <ref eq="thinairfoil"/></td><td>blade-element theory (Ch. 4), fixed wing (Ch. 8)</td></tr>
+<tr><td>Drag polar, induced drag</td><td><ref eq="polar"/>, <ref eq="induceddrag"/></td><td>fixed-wing performance (Ch. 8)</td></tr>
+<tr><td>Bluff-body drag area</td><td><ref eq="bluff"/></td><td>multirotor body drag (Ch. 6)</td></tr>
+<tr><td>Reynolds number</td><td><ref eq="reynolds"/></td><td>judging coefficient values, low-Re penalties</td></tr>
+</table>
+</tbl>
+</chapter>

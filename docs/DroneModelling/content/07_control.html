@@ -1,0 +1,104 @@
+<chapter id="control" title="Flying it: multirotor control">
+
+<p>This is the chapter where you are on home ground. The aim is a controller that is realistic in the sense that it
+behaves like real flight-control firmware (PX4, ArduPilot, Betaflight): a cascade of simple loops with saturations
+in the right places. A perfect controller would hide the physics we have worked so hard to model.</p>
+
+<h2>Architecture: a cascade</h2>
+<p>The linearised model <ref eq="hoverlin"/> is a chain of double integrators. The standard structure closes one loop
+around each stage, from the inside out (<ref fig="cascade"/>):</p>
+<fig id="cascade" src="f_cascade.svg" w="98">The control cascade. Each loop treats the faster loop inside it as an almost
+ideal actuator. Indicative crossover frequencies are those used for the Q10 in this chapter.</fig>
+<ol>
+<li><b>Rate loop:</b> body rates <m>\boldsymbol{\omega}</m> to desired moments <m>\boldsymbol{\tau}</m>. Fastest loop, limited by the motor lag.</li>
+<li><b>Attitude loop:</b> attitude error to desired body rates.</li>
+<li><b>Thrust-vector mapping:</b> desired acceleration to desired attitude and collective thrust (an algebraic step, no dynamics).</li>
+<li><b>Velocity loop:</b> velocity error to desired acceleration.</li>
+<li><b>Position loop:</b> position error to desired velocity.</li>
+</ol>
+<p>The bandwidth of each loop should be 3–8 times below the loop inside it. With the Q10's motor time constant of
+25 ms (a pole at 40 rad/s), a workable ladder is: rate loop crossover about 40 rad/s, attitude 8 rad/s, velocity
+2 rad/s, position 1 rad/s.</p>
+
+<h2>Rate loop</h2>
+<p>The rate controller is a PID per axis, with a feed-forward that cancels the gyroscopic coupling:</p>
+<eq id="ratepid">\boldsymbol{\tau}_{cmd} = J\left(K_P\,\mathbf{e}_\omega + K_I\int\mathbf{e}_\omega\,\mathrm{d}t - K_D\,\dot{\boldsymbol{\omega}}_f\right) + \boldsymbol{\omega}\times J\boldsymbol{\omega}, \qquad \mathbf{e}_\omega = \boldsymbol{\omega}_{sp} - \boldsymbol{\omega}</eq>
+<p>The derivative acts on the filtered measurement <m>\dot{\boldsymbol{\omega}}_f</m>, not on the error, to avoid
+derivative kick when the setpoint jumps. Using the plant <ref eq="tfroll"/> per axis, the loop transfer function with
+proportional action alone is</p>
+<eq id="rateloop">L(s) = \frac{K_P}{s\,(\tau_m s + 1)}</eq>
+<p>With <m>K_P = 60\ \mathrm{s^{-1}}</m> and <m>\tau_m = 25</m> ms, the crossover is at 42 rad/s with 44° phase margin.
+A small <m>K_D</m> adds phase lead and lifts the margin to 55–60°. The integral term (<m>K_I \approx 0.1</m>–<m>0.3\,K_P^2</m>)
+removes steady offsets such as a centre of mass that is not centred.</p>
+<box kind="analogy">Multiplying by <m>J</m> means the gains are expressed in "desired angular acceleration per unit
+rate error", that is, in units of bandwidth. The same gains then work across airframes of different size, as long as
+the actuator lag is similar. This is how firmware makes its default gains portable.</box>
+
+<h2>Attitude loop</h2>
+<p>Attitude errors are computed with quaternions to avoid singularities. The error quaternion, expressed in the body
+frame, and a proportional law give the rate setpoint:</p>
+<eq id="atterr">q_e = q^{-1}\otimes q_{sp}, \qquad \boldsymbol{\omega}_{sp} = \frac{2}{\tau_{att}}\,\mathrm{sign}(q_{e,w})\,\mathbf{q}_{e,v}</eq>
+<p>The sign term makes the drone rotate the short way round. With <m>\tau_{att} = 1/8</m> s the attitude loop has a
+bandwidth of about 8 rad/s. Rate setpoints are then clipped to the airframe's limits (for example 220°/s roll and pitch,
+120°/s yaw for a camera-carrying quad). Because yaw authority is weak (Chapter 6), firmware usually corrects tilt
+first and yaw second. A simple version scales the yaw part of <m>\mathbf{q}_{e,v}</m> by 0.4.</p>
+<p>A clean alternative with global properties is geometric control on <m>SO(3)</m> (Lee, Leok and McClamroch):</p>
+<eq id="geometric">\mathbf{e}_R = \frac{1}{2}\left(R_{sp}^T R - R^T R_{sp}\right)^{\vee}, \qquad \boldsymbol{\tau} = -k_R\,\mathbf{e}_R - k_\omega\,(\boldsymbol{\omega} - R^T R_{sp}\boldsymbol{\omega}_{sp}) + \boldsymbol{\omega}\times J\boldsymbol{\omega}</eq>
+<p>where <m>(\cdot)^\vee</m> maps a skew-symmetric matrix to its vector. Either approach works in the simulator; the
+quaternion cascade is closer to the firmware you would actually fly.</p>
+
+<h2>From acceleration to attitude and thrust</h2>
+<p>A multirotor can only push along its own <m>-z_b</m> axis, so a desired acceleration fixes the thrust direction.
+In NED, with desired acceleration <m>\mathbf{a}_{sp}</m>:</p>
+<eq id="thrustvec">\mathbf{f}_{sp} = m\,(\mathbf{a}_{sp} - g\,\mathbf{e}_3), \qquad \mathbf{z}_{b,sp} = -\frac{\mathbf{f}_{sp}}{\|\mathbf{f}_{sp}\|}, \qquad T_{\Sigma,sp} = \mathbf{f}_{sp}\cdot(-R\,\mathbf{e}_3)</eq>
+<p>The desired yaw <m>\psi_{sp}</m> fixes the rest of the frame: with
+<m>\mathbf{c} = (\cos\psi_{sp}, \sin\psi_{sp}, 0)^T</m>, take
+<m>\mathbf{y}_{b,sp} = \mathbf{z}_{b,sp}\times\mathbf{c}/\|\mathbf{z}_{b,sp}\times\mathbf{c}\|</m>,
+<m>\mathbf{x}_{b,sp} = \mathbf{y}_{b,sp}\times\mathbf{z}_{b,sp}</m> and
+<m>R_{sp} = [\mathbf{x}_{b,sp}\ \mathbf{y}_{b,sp}\ \mathbf{z}_{b,sp}]</m>. Projecting the thrust on the <i>current</i>
+body axis (the last expression in <ref eq="thrustvec"/>) automatically reduces thrust while the drone is still tilting
+toward the new attitude, so it does not climb or sink during the transient.</p>
+<box kind="warn">Limit the tilt. If the angle between <m>\mathbf{z}_{b,sp}</m> and straight up exceeds
+<m>\theta_{max}</m> (35–45° for most drones), shorten the horizontal part of <m>\mathbf{a}_{sp}</m> and keep the vertical
+part: holding altitude matters more than accelerating sideways. Also keep the commanded vertical descent below about
+<m>0.35\,v_h</m> (about 2.5 m/s for the Q10) to stay out of the vortex ring state (Chapter 4).</box>
+
+<h2>Velocity and position loops</h2>
+<p>The outer loops are PI on velocity and P on position, with saturations that encode the vehicle's limits:</p>
+<eq id="outer">\mathbf{v}_{sp} = \mathrm{sat}_{V_{max}}\left(K_p\,(\mathbf{p}_{sp} - \mathbf{p})\right), \qquad \mathbf{a}_{sp} = \mathrm{sat}_{a_{max}}\left(K_v\,(\mathbf{v}_{sp} - \mathbf{v}) + K_{vi}\int(\mathbf{v}_{sp} - \mathbf{v})\,\mathrm{d}t\right) + \mathbf{a}_{ff}</eq>
+<p>The integral term in the velocity loop is what rejects a steady wind: it learns the tilt needed to stand still
+against it. The feed-forward <m>\mathbf{a}_{ff}</m> can include a drag estimate <m>\frac{\rho}{2m}C_D A\,\|\mathbf{v}\|\mathbf{v}</m>
+so that fast cruise does not rely on the integrator. <ref fig="hoverresp"/> shows the whole cascade flying the
+planar Q10 model, including motor lag, through a 5 m step.</p>
+<fig id="hoverresp" src="f_hover_response.svg" w="96">Planar Q10 with the full cascade (<m>K_p = 1</m>, <m>K_v = 2.2</m>,
+<m>\tau_{att} = 1/8</m> s, <m>K_P = 60</m>) and first-order rotor lag. The drone pitches nose-down to accelerate and
+nose-up to brake; the pitch excursion stays inside the 35° tilt limit.</fig>
+
+<h2>Mixer saturation</h2>
+<p>When the requested thrusts <m>\mathbf{T} = B^+(T_\Sigma, \boldsymbol{\tau})</m> leave the feasible box
+<m>[0, T_{max}]^N</m>, recover in priority order:</p>
+<ol>
+<li>Reduce the yaw moment until the thrusts fit, or until it reaches zero.</li>
+<li>Shift all thrusts by a common amount (change <m>T_\Sigma</m>) so that the extremes fit. Roll and pitch moments are untouched by a common shift.</li>
+<li>Only if that is still not enough, scale roll and pitch moments down together.</li>
+</ol>
+<p>Then freeze the integrators of the saturated loops (conditional integration) so they do not wind up.</p>
+
+<h2>Thrust and voltage</h2>
+<p>The mixer outputs thrusts; the motors take voltages. Invert the rotor and motor models (<ref eq="kTkQ"/>,
+<ref eq="wss"/>) using the <i>measured</i> battery voltage:</p>
+<eq id="thrust2volt">\omega_i^* = \sqrt{T_i/k_T}, \qquad d_i = \frac{R\,(k_Q\omega_i^{*2}/K_t + I_0) + K_e\,\omega_i^*}{V_{bat}}</eq>
+<p>This compensates for battery sag automatically. The model mismatch that remains, for instance wrong <m>k_T</m> or
+inflow effects, is absorbed by the integrators. An ESC with closed-loop speed control replaces this step: send
+<m>\omega_i^*</m> directly.</p>
+
+<h2>Discrete-time implementation</h2>
+<ul>
+<li>Run the rate loop at 500 Hz–1 kHz, the attitude loop at 250–500 Hz and the position and velocity loops at
+50–100 Hz (see <ref fig="multirate"/> in Chapter 12). Hold each output constant between updates (zero-order hold).</li>
+<li>Discretise the derivative filter with the Tustin method and a cut-off around 30–50 Hz.</li>
+<li>Use the true state plus noise as the "estimate" unless estimation is part of the study. Realistic noise levels:
+gyro 0.005 rad/s, accelerometer 0.05 m/s², GNSS position 1–2 m at 5–10 Hz, barometer 0.3 m. If you add noise, also add the
+filters, otherwise the derivative and outer loops will amplify it unrealistically.</li>
+</ul>
+</chapter>

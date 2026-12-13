@@ -1,0 +1,6 @@
+Strategy EDF, seed 0, detector: statistical (CV server offline)
+look  drone  taken_s  uploaded_s  range_m  elev_deg  score  fused
+   1     10     36.5        41.6      382      42.9   0.88  0.876
+   2     11     40.1        44.3      471      39.5   0.89  0.986
+Confirmed at 44.3 s; strike arrival 104.3 s
+Mission: SUCCESS, missed deadlines 8, drones lost 3

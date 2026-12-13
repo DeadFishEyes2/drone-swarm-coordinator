@@ -1,0 +1,21 @@
+# Unity (se regenereaza automat)
+[Ll]ibrary/
+[Tt]emp/
+[Ll]ogs/
+[Uu]serSettings/
+[Oo]bj/
+[Bb]uild[s]/
+!docs/DroneModelling/build/
+*.csproj.user
+*.sln
+My project/*.csproj
+
+# .NET
+Tools/CoreRunner/bin/
+Tools/CoreRunner/obj/
+
+# Python / Blender / Obsidian
+__pycache__/
+*.pyc
+*.blend1
+docs/.obsidian/workspace.json

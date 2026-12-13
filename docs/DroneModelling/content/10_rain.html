@@ -1,0 +1,129 @@
+<chapter id="rain" title="Rain">
+
+<p>Rain is the least modelled part of most drone simulators. Done properly, it turns out to be interesting: its direct
+mechanical effect on flight is small, but it cuts visibility and radio range strongly, and those are exactly the
+quantities a mission and channel scheduler depend on. This chapter builds rain from its microphysics, then
+estimates each effect in order of size, flagging honestly where the numbers are uncertain.</p>
+
+<h2>Describing rain</h2>
+<p>Rain is characterised by its <b>rain rate</b> <m>R</m> in mm/h: the depth of water that would collect per hour. A
+common classification is light (below 2.5 mm/h), moderate (2.5–10), heavy (10–50) and violent (above 50 mm/h).
+Short convective bursts can exceed 100 mm/h. The rate alone hides the physics, which lives in the distribution of
+drop sizes.</p>
+<h3>Drop-size distribution</h3>
+<p>Marshall and Palmer (1948) found that the number of drops per cubic metre per millimetre of diameter falls
+exponentially with diameter <m>D</m>:</p>
+<eq id="mp">N(D) = N_0\,e^{-\Lambda D}, \qquad N_0 = 8000\ \mathrm{m^{-3}\,mm^{-1}}, \qquad \Lambda = 4.1\,R^{-0.21}\ \mathrm{mm^{-1}}</eq>
+<p>Heavier rain does not have more small drops; it has more <i>large</i> ones (<ref fig="raindsd"/>, left). Drops
+larger than about 6 mm break up, so the distribution is truncated there.</p>
+<fig id="raindsd" src="f_rain_dsd.svg" w="96">Left: Marshall–Palmer drop-size distributions. Right: terminal fall speed of
+raindrops, which saturates around 9 m/s for the largest drops.</fig>
+<h3>Terminal velocity</h3>
+<p>A falling drop accelerates until air drag balances its weight. The fit of Atlas, Srivastava and Sekhon (1973), with
+<m>D</m> in mm, is accurate from 0.6 to 6 mm:</p>
+<eq id="vt">v_t(D) = 9.65 - 10.3\,e^{-0.6 D}\ \ \mathrm{m/s}</eq>
+<p>A 1 mm drop falls at 4 m/s, a 2 mm drop at 6.5 m/s, and the largest drops at about 9 m/s.</p>
+<h3>Two integrals that tie it together</h3>
+<p>The rain rate is the volume flux of water, and the liquid water content <m>W</m> is the mass of water per cubic
+metre of air:</p>
+<eq id="rainint">R = 6\pi\times10^{-4}\int_0^{\infty} D^3\, v_t(D)\, N(D)\,\mathrm{d}D, \qquad W = \frac{\pi}{6}\,\rho_w 10^{-9}\int_0^{\infty} D^3\, N(D)\,\mathrm{d}D</eq>
+<p>(<m>R</m> in mm/h, <m>W</m> in kg/m³, <m>D</m> in mm). These are a useful consistency check. Feeding
+<ref eq="mp"/> and <ref eq="vt"/> into the first integral returns 11.6 mm/h for a nominal 10 mm/h and 54.6 for a nominal
+50: the two empirical laws are consistent to within about 15 %. If you need exact consistency, scale <m>N_0</m>
+so that the integral returns the nominal rate. The water content is small: 0.6 g/m³ at 10 mm/h and 2.4 g/m³ at
+50 mm/h, about a five-hundredth of the mass of the air itself.</p>
+
+<h2>Mechanical effects on the airframe</h2>
+<h3>Impact force</h3>
+<p>Rain falling on the drone transfers its momentum. Two cases bound the force. A hovering drone is hit from above
+by the vertical water flux <m>\Phi = \rho_w R/3.6\times10^{6} = R/3600\ \mathrm{kg\,m^{-2}s^{-1}}</m> at the fall speed. A
+fast-moving drone sweeps through water content <m>W</m> at its airspeed:</p>
+<eq id="rainforce">F_{hover} \approx \Phi\,A_{top}\,\bar v_t, \qquad F_{moving} \approx W\,(C_D A)\,V^2</eq>
+<box kind="example" title="rain force on the Q10">At 50 mm/h, <m>\Phi = 0.014\ \mathrm{kg\,m^{-2}s^{-1}}</m>. On a 0.08 m²
+top area with <m>\bar v_t \approx 6.5</m> m/s, the hover force is 0.007 N. At 20 m/s the swept water adds about 0.02 N.
+The Q10 weighs 23.5 N, and body drag at 20 m/s is 6 N. <ref fig="rainforces"/> puts these on one scale: rain impact is
+three orders of magnitude below the forces that matter.</box>
+<fig id="rainforces" src="f_rain_forces.svg" w="78">Forces on the Q10, log scale. Rain impact and the weight of a water film
+are negligible next to weight, drag and gusts.</fig>
+<h3>Drops hitting the blades</h3>
+<p>The blades move much faster than the drone and also strike drops falling through the disc. Of the water falling
+through the four discs (0.003 kg/s at 50 mm/h) only about a tenth is struck by a blade during its short transit. Each
+struck drop is accelerated to roughly blade speed, about 60 m/s at 75 % radius. The power cost is roughly
+<m>\dot m_{struck}(\Omega r)^2 \approx 1</m> W, under 0.5 % of hover power.</p>
+<h3>Wet blades and wings</h3>
+<p>The more important mechanical effect is a thin water film and beading on the blade surfaces, which roughens them
+and thickens the boundary layer. At the low Reynolds numbers of drone propellers this lowers lift and raises
+section drag. Measured effects in the literature vary widely with blade design and rain rate. Treat it as a
+<b>tunable parameter</b>:</p>
+<eq id="wetrotor">C_T^{wet} = C_T\,(1 - k_{T,r} R), \qquad C_P^{wet} = C_P\,(1 + k_{P,r} R), \qquad k_{T,r}, k_{P,r} \in [0,\ 2\times10^{-3}]\ \mathrm{per\ mm/h}</eq>
+<p>A default of <m>10^{-3}</m> gives a 5 % thrust loss and 5 % power increase at 50 mm/h. Fixed wings in very heavy
+rain lose maximum lift and gain drag in the same way; apply the same form to <m>C_{L,max}</m> and <m>C_{D0}</m>.
+Collected water adds mass: a few grams on a small drone (allow 5–20 g), more on large airframes with flat upper
+surfaces. Finally, rain cools the battery (Chapter 5), raising its resistance.</p>
+<h3>Electronics</h3>
+<p>Water ingress is the realistic failure mode in rain. If a scenario needs it, give each drone an ingress-protection
+class and a failure hazard rate in rain, <m>\lambda_f = \lambda_0 R/R_{ref}</m> for unsealed airframes and zero for
+sealed ones, and draw failures from it. The values are a scenario choice, not physics.</p>
+
+<h2>Visibility and cameras</h2>
+<p>Each drop removes light from a beam. For drops much larger than the wavelength, the extinction cross-section is
+twice the geometric area. Integrating over the Marshall–Palmer distribution gives a closed form for the extinction
+coefficient:</p>
+<eq id="extinction">\sigma_{ext} = \int_0^{\infty} 2\cdot\frac{\pi D^2}{4} N(D)\,\mathrm{d}D = \frac{\pi N_0}{\Lambda^3}\times10^{-6}\ \ \mathrm{m^{-1}}</eq>
+<p>Koschmieder's law turns this into the meteorological visibility, the distance at which contrast falls to 2 %:</p>
+<eq id="kosch">V_{vis} = \frac{3.912}{\sigma_{ext}}</eq>
+<fig id="raineffects" src="f_rain_effects.svg" w="96">Left: visibility against rain rate from <ref eq="extinction"/> and
+<ref eq="kosch"/>. Right: maximum radio-link range against rain rate for a link that reaches 10 km in clear air with no
+spare margin.</fig>
+<p>The result is 2.5 km at 10 mm/h and 0.9 km at 50 mm/h, matching observed visibilities in heavy rain. For an
+imaging sensor, the apparent contrast of an object at range <m>r</m> falls as</p>
+<eq id="contrast">C(r) = C_0\,e^{-\sigma_{ext} r}</eq>
+<p>so feed the factor <m>e^{-\sigma_{ext} r}</m> into the camera detection or identification model in the project.
+Because raindrops are far larger than both visible and thermal-infrared wavelengths, thermal cameras are attenuated by
+rain about as much as visible ones. They do better in darkness, not in rain. Drops on the lens add further loss;
+model them as an extra degradation that grows with rain rate and airspeed.</p>
+
+<h2>Radio links</h2>
+<p>Rain absorbs and scatters radio waves. The ITU-R recommendation P.838-3 gives the <b>specific attenuation</b> as a
+power law in rain rate:</p>
+<eq id="itu">\gamma_R = k\,R^{\alpha}\ \ [\mathrm{dB/km}]</eq>
+<tbl id="itu" caption="Approximate P.838-3 coefficients for horizontal polarisation. Interpolate log k and α linearly in log f; check against the recommendation before relying on a value.">
+<table>
+<tr><th>f [GHz]</th><td class="n">1</td><td class="n">2</td><td class="n">4</td><td class="n">6</td><td class="n">8</td><td class="n">10</td><td class="n">12</td><td class="n">20</td><td class="n">30</td></tr>
+<tr><th>k</th><td class="n">2.59e-5</td><td class="n">8.47e-5</td><td class="n">1.07e-4</td><td class="n">7.06e-4</td><td class="n">4.12e-3</td><td class="n">1.22e-2</td><td class="n">2.39e-2</td><td class="n">9.16e-2</td><td class="n">0.240</td></tr>
+<tr><th>α</th><td class="n">0.969</td><td class="n">1.066</td><td class="n">1.601</td><td class="n">1.590</td><td class="n">1.391</td><td class="n">1.257</td><td class="n">1.183</td><td class="n">1.057</td><td class="n">0.949</td></tr>
+</table>
+</tbl>
+<p>At 50 mm/h this gives 0.01 dB/km at 2.4 GHz (negligible), 0.3 dB/km at 5.8 GHz (noticeable over kilometres) and
+1.7 dB/km at 10 GHz (severe). In a link budget, rain adds to free-space path loss:</p>
+<eq id="linkbudget">P_r = P_t + G_t + G_r - 20\log_{10}\frac{4\pi d f}{c} - \gamma_R\, d_{rain} - L_{misc}, \qquad M = P_r - P_{r,min}</eq>
+<p>where <m>d_{rain}</m> is the part of the path inside rain. Because free-space loss grows only logarithmically
+with distance while rain loss grows linearly, rain bites hardest on long links (<ref fig="raineffects"/>, right).
+A 5.8 GHz link that just reaches 10 km in clear air reaches about 7.7 km in 50 mm/h rain.</p>
+<box kind="code">This is the main coupling between weather and the PATR scheduler. Compute the link margin <m>M</m>
+for every drone–ground or drone–relay link at each scheduler tick. A channel is usable when <m>M \geq 0</m>, and its
+data rate can be scaled with Shannon's formula <m>C = B\log_2(1 + \mathrm{SNR})</m>, which lengthens service times
+as margin shrinks. Rain then shows up naturally as fewer usable channels and longer transmissions, and so as more
+missed deadlines, for the scheduling strategies to cope with.</box>
+
+<h2>Rain in space and time</h2>
+<p>A scenario needs a rain field <m>R(\mathbf{p}, t)</m>. Two levels are useful:</p>
+<ul>
+<li><b>Scripted:</b> a piecewise-linear <m>R(t)</m> applied everywhere, for example dry, then 40 mm/h for ten minutes, then easing.
+Simple and reproducible.</li>
+<li><b>Rain cells:</b> convective showers are a few kilometres across and drift with the wind. Model each as
+<m>R(\mathbf{p}, t) = R_{peak}\,\exp(-\|\mathbf{p} - \mathbf{c}(t)\|/r_c)</m> with <m>r_c \approx 1</m>–3 km and centre
+<m>\mathbf{c}(t)</m> moving with the mean wind. Sum several cells. Then some links cross rain and others do not,
+which is realistic and makes the scheduling problem richer.</li>
+</ul>
+<p>Whichever is used, raise turbulence to "moderate" inside heavy rain and lower the battery temperature.</p>
+
+<h2>What rain should look like</h2>
+<p>For the viewer, render each drop as a streak, because a camera exposure integrates its motion. The streak length is</p>
+<eq id="streak">\ell = \|\mathbf{v}_{drop} - \mathbf{v}_{cam}\|\, T_{exp}, \qquad \mathbf{v}_{drop} = (0, 0, v_t) + \mathbf{w}</eq>
+<p>so streaks slant with the wind and stretch when the camera moves. The number density of visible drops (diameter above
+about 0.5 mm) is <m>\int_{0.5}^{\infty} N(D)\,\mathrm{d}D = (N_0/\Lambda)\,e^{-0.5\Lambda}</m>: about 900 per cubic metre at
+10 mm/h and 1800 at 50 mm/h. Use it to scale the particle emission rate. Add ground splashes, darker and glossier wet
+surfaces, haze with the extinction coefficient <ref eq="extinction"/>, and drops on the drone camera's lens for the
+on-board views.</p>
+</chapter>

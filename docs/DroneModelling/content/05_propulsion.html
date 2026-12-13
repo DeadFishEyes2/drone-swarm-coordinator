@@ -1,0 +1,114 @@
+<chapter id="propulsion" title="Motors, speed controllers and batteries">
+
+<p>Chapter 4 told us what thrust a rotor makes at a given speed. This chapter answers how fast it spins: what limits
+its acceleration, how much current it draws, and how the battery that feeds it runs down. This is the part of the
+drone a control engineer will find most familiar: it is electromechanics.</p>
+
+<h2>The brushless DC motor as a DC machine</h2>
+<p>Drone motors are three-phase brushless (BLDC/PMSM) machines driven by an electronic speed controller (ESC). For
+system-level simulation, averaged over one electrical revolution, they behave exactly like a brushed DC motor
+(<ref fig="motorcircuit"/>):</p>
+<eq id="dcmotor">V &= R\,I + L\,\dot I + K_e\,\omega \\ J\,\dot\omega &= K_t\,(I - I_0) - Q(\omega)</eq>
+<fig id="motorcircuit" src="f_motor_circuit.svg" w="88">Equivalent circuit of motor and propeller. The ESC supplies an average
+voltage V; the back-EMF is proportional to speed; the propeller load torque grows with the square of speed.</fig>
+<p><m>R</m> is the winding resistance, <m>L</m> the inductance, <m>K_e</m> the back-EMF constant and <m>K_t</m> the
+torque constant. In SI units, <m>K_t = K_e</m> exactly. <m>I_0</m> is the no-load current, which lumps bearing and
+iron losses. <m>J</m> is the inertia of rotor bell plus propeller, and <m>Q(\omega) = k_Q\omega^2</m> is the propeller
+load (Chapter 4). Data sheets quote the <b>speed constant</b> <m>K_v</m> in rpm per volt:</p>
+<eq id="Kv">K_e = K_t = \frac{60}{2\pi K_v}\ \ [\mathrm{V\,s/rad} = \mathrm{N\,m/A}]</eq>
+<p>The electrical time constant <m>L/R</m> is tens of microseconds, far faster than anything else, so set
+<m>L = 0</m> and solve the first equation for current:</p>
+<eq id="Iofw">I = \frac{V - K_e\,\omega}{R}, \qquad J\,\dot\omega = \frac{K_t}{R}\,(V - K_e\omega) - K_t I_0 - k_Q\,\omega^2</eq>
+
+<h3>Steady state</h3>
+<p>Setting <m>\dot\omega = 0</m> gives a quadratic in <m>\omega</m> for any applied voltage:</p>
+<eq id="wss">k_Q\,\omega^2 + \frac{K_t K_e}{R}\,\omega - K_t\left(\frac{V}{R} - I_0\right) = 0</eq>
+<p>Its positive root is the speed the rotor settles to. The inverse is just as useful for a feed-forward: to hold
+speed <m>\omega^*</m>, apply <m>V = R\,(k_Q\omega^{*2}/K_t + I_0) + K_e\,\omega^*</m>. Motor efficiency is
+<m>\eta_m = Q\omega/(VI)</m>.</p>
+<box kind="example" title="Q10 motor at hover">Motor: <m>K_v = 920</m> rpm/V, <m>R = 0.12\ \Omega</m>,
+<m>I_0 = 0.5</m> A, <m>J = 3\times10^{-5}\ \mathrm{kg\,m^2}</m>. So <m>K_t = K_e = 0.0104</m>.
+At hover (<m>\omega = 644</m> rad/s, <m>Q = 0.0973</m> N·m):
+<m>I = Q/K_t + I_0 = 9.88</m> A and <m>V = IR + K_e\omega = 1.19 + 6.68 = 7.87</m> V. That is 53 % of a 14.8 V (4S) pack.
+Electrical power is 77.7 W per motor and motor efficiency 81 %. At full voltage, <ref eq="wss"/> gives 1102 rad/s
+(10 500 rpm), 17.3 N of thrust per rotor and 28 A per motor: a thrust-to-weight ratio of 2.9.</box>
+
+<h3>Dynamics: the motor time constant</h3>
+<p>Linearise <ref eq="Iofw"/> about an operating speed <m>\omega_0</m>:</p>
+<eq id="taum">\tau_m\,\delta\dot\omega + \delta\omega = K_m\,\delta V, \qquad \tau_m = \frac{J}{K_t K_e/R + 2 k_Q\,\omega_0}, \quad K_m = \frac{K_t/R}{K_t K_e/R + 2k_Q\omega_0}</eq>
+<p>The rotor is a first-order lag whose time constant depends on the operating point. For the Q10 at hover
+<m>\tau_m = 25</m> ms. Because <m>T = k_T\omega^2</m>, a small thrust change <m>\delta T = 2k_T\omega_0\,\delta\omega</m>
+has the same time constant. <ref fig="motorstep"/> compares the nonlinear model with the first-order approximation.</p>
+<fig id="motorstep" src="f_motor_step.svg" w="68">Response of the Q10 rotor to a 25 % voltage step at hover. The first-order
+model with τ<sub>m</sub> = 25 ms is an excellent approximation.</fig>
+<box kind="analogy">The motor is the actuator bandwidth limit of the whole vehicle: about 40 rad/s for the Q10. No
+attitude controller can be much faster than this, which sets the loop-bandwidth ladder of Chapter 7. Larger
+propellers have more inertia and spin slower, so heavy drones have slower actuators and must be flown more gently.
+Spin-down is also slower than spin-up unless the ESC brakes actively, because drag torque alone decelerates the
+rotor. Many ESCs do brake, which makes the response roughly symmetric.</box>
+
+<h2>The electronic speed controller</h2>
+<p>The ESC switches the battery voltage across the windings with pulse-width modulation. For our purposes it is an
+ideal voltage source with three non-idealities:</p>
+<ul>
+<li><b>Average voltage:</b> <m>V = d\cdot V_{bat}</m>, where duty cycle <m>d \in [0, 1]</m> is the throttle command.
+When the battery sags, the same throttle gives less voltage and less thrust. The controller must compensate (Chapter 7).</li>
+<li><b>Efficiency:</b> 93–97 % at moderate load. Use <m>\eta_{esc} = 0.95</m>, so battery current is
+<m>I_{bat} = d\, I / \eta_{esc}</m> per motor.</li>
+<li><b>Limits:</b> a current limit (protects the ESC; clip <m>I</m> and recompute the torque) and a command update rate
+of 0.5–8 kHz. That rate is invisible at our time steps.</li>
+</ul>
+<p>Many firmware stacks command <i>throttle</i> rather than speed, and the flight controller learns the
+throttle–thrust map. More modern setups close a speed loop in the ESC using the back-EMF measurement. Simulate whichever
+your controller design assumes. Closed-loop speed control is easier to tune and less sensitive to battery sag.</p>
+
+<h2>The battery</h2>
+<p>Drones use lithium-polymer (LiPo) or lithium-ion cells in series (an "<m>n</m>S" pack). A LiPo cell is 4.20 V full,
+about 3.7 V nominal, and should not be loaded below about 3.3–3.5 V. The standard simulation model is the
+<b>Thevenin equivalent circuit</b> (<ref fig="batterycircuit"/>):</p>
+<fig id="batterycircuit" src="f_battery_circuit.svg" w="78">Thevenin battery model: open-circuit voltage depending on state
+of charge, an ohmic resistance and one RC pair for the slow polarisation sag and recovery.</fig>
+<eq id="thevenin">\dot s &= -\frac{I}{3600\,C_{Ah}} \\ \dot V_1 &= -\frac{V_1}{R_1 C_1} + \frac{I}{C_1} \\ V_{term} &= V_{oc}(s) - I R_0 - V_1</eq>
+<p><m>s \in [0, 1]</m> is the state of charge, <m>C_{Ah}</m> the capacity in ampere-hours, and <m>V_{oc}(s)</m> a
+look-up table (<ref tab="ocv"/>). For a pack of <m>n_s</m> cells in series and <m>n_p</m> in parallel, multiply cell
+voltages and resistances by <m>n_s</m>, divide resistances by <m>n_p</m>, and multiply capacity by <m>n_p</m>.</p>
+<tbl id="ocv" caption="Typical LiPo cell open-circuit voltage against state of charge (resting, 25 °C). Interpolate linearly.">
+<table>
+<tr><th>SoC</th><td class="n">0 %</td><td class="n">5 %</td><td class="n">10 %</td><td class="n">20 %</td><td class="n">30 %</td><td class="n">40 %</td><td class="n">50 %</td><td class="n">60 %</td><td class="n">70 %</td><td class="n">80 %</td><td class="n">90 %</td><td class="n">100 %</td></tr>
+<tr><th>V<sub>oc</sub> [V]</th><td class="n">3.30</td><td class="n">3.50</td><td class="n">3.60</td><td class="n">3.70</td><td class="n">3.75</td><td class="n">3.79</td><td class="n">3.83</td><td class="n">3.87</td><td class="n">3.92</td><td class="n">4.00</td><td class="n">4.08</td><td class="n">4.20</td></tr>
+</table>
+</tbl>
+<p>The drone draws <i>power</i>, not current, so at each step solve <m>P = I\,(V_{oc} - V_1 - I R_0)</m> for the current:</p>
+<eq id="Ifromp">I = \frac{(V_{oc} - V_1) - \sqrt{(V_{oc} - V_1)^2 - 4 R_0 P}}{2 R_0}</eq>
+<p>If the discriminant goes negative, the battery cannot deliver the requested power: the voltage collapses. Treat
+that as a brown-out, and limit the command before it happens.</p>
+<fig id="battery" src="f_battery.svg" w="96">Left: LiPo open-circuit voltage. Right: Q10 hovering, simulated with
+<ref eq="thevenin"/>. The terminal voltage sits below the open-circuit voltage by the IR drop and the polarisation,
+and the "land now" threshold arrives before the cell is empty.</fig>
+<p>Typical values per cell for a 5 Ah high-discharge LiPo are <m>R_0 \approx 10</m>–15 mΩ, <m>R_1 \approx 5</m>–10 mΩ and
+<m>R_1 C_1 \approx 15</m>–40 s. Li-ion cells have about twice the energy per kilogram but two to three times the
+resistance, so they suit endurance aircraft better than agile ones. Two second-order effects matter in the field:</p>
+<ul>
+<li><b>Temperature:</b> internal resistance roughly doubles from 25 °C to 0 °C, and usable capacity drops by 10–20 %.
+Rain cools the pack (Chapter 10). Scale <m>R_0, R_1</m> with a temperature factor if you model cold or wet scenarios.</li>
+<li><b>Rate:</b> at high C-rates (current divided by capacity), more energy is lost in <m>R_0</m> and the cut-off
+voltage is reached earlier. The circuit model captures this automatically; no Peukert exponent is needed.</li>
+</ul>
+
+<h2>Energy budget and endurance</h2>
+<p>Battery power is the sum of propulsion power divided by the drive-train efficiency, plus avionics (flight
+controller, radios, camera; typically 5–20 W):</p>
+<eq id="Pbat">P_{bat} = \frac{\sum_i Q_i\,\omega_i}{\eta_m\,\eta_{esc}} + P_{avionics}, \qquad t_{end} \approx \frac{\eta_{use}\,E_{bat}}{P_{bat}}</eq>
+<p>where <m>E_{bat} = n_s V_{nom} C_{Ah}</m> is the stored energy and <m>\eta_{use} \approx 0.8</m>–0.85 the usable
+fraction above the cut-off.</p>
+<box kind="example" title="Q10 endurance">Hover: <m>4 \times 77.7\ \mathrm{W}/0.95 = 327</m> W from the battery (22 A from
+a 4S pack, a rate of 4.4C on 5 Ah). The 74 Wh pack with 85 % usable gives <m>63/327\ \mathrm{h} = 11.5</m> min of hover.
+At the best-endurance speed of 12 m/s the power drops by about a fifth and the endurance rises to about 15 min.</box>
+<fig id="endurance" src="f_endurance.svg" w="96">Q10 endurance against speed for several payloads (left) and range against
+airspeed in a headwind (right). Headwind moves the best-range speed up, roughly by half the wind speed.</fig>
+<h3>Return-to-base reserve</h3>
+<p>Reusable drones should turn home when the remaining energy only just covers the trip back plus a margin. With
+distance to home <m>d_h</m>, headwind component <m>w_h</m> on the way back and cruise airspeed <m>V^*</m>:</p>
+<eq id="rtb">E_{rem} \geq (1 + m_s)\left(\frac{P(V^*)\, d_h}{V^* - w_h} + E_{land}\right)</eq>
+<p>with a safety margin <m>m_s \approx 0.2</m>–0.3. Re-evaluate continuously, because wind and battery temperature change.</p>
+</chapter>

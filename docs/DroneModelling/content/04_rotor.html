@@ -1,0 +1,165 @@
+<chapter id="rotor" title="How a rotor makes thrust">
+
+<p>The rotor is the actuator of a multirotor, and its physics decides almost everything else: how much power hovering
+costs, how thrust changes when the drone climbs or flies forward, why fast descents are dangerous, and how the
+rotor speed you will animate in Chapter 11 is set. We build it in three layers: <b>momentum theory</b> (what any rotor
+must obey), <b>blade-element theory</b> (what a particular blade actually does), and the <b>practical model</b> to
+implement.</p>
+
+<h2>Momentum theory in hover</h2>
+<p>Replace the rotor by an <i>actuator disc</i> of area <m>A = \pi R^2</m> that adds a pressure jump to the air passing
+through it. Far above, the air is still. It is sucked toward the disc, passes through it at the <b>induced velocity</b>
+<m>v_i</m>, and leaves in a contracting wake at speed <m>w</m> far below (<ref fig="streamtube"/>).</p>
+<fig id="streamtube" src="f_streamtube.svg" w="62">Stream tube through a hovering rotor. The air accelerates from rest to
+<m>v_i</m> at the disc and to <m>2v_i</m> in the far wake, which contracts to half the disc area.</fig>
+<p>Apply the three balance laws of Chapter 2 to the stream tube, with mass flow <m>\dot m = \rho A v_i</m>:</p>
+<eq id="mom1">T &= \dot m\, w \qquad (\mathrm{momentum}) \\ P &= \frac{1}{2}\dot m\, w^2 \qquad (\mathrm{energy}) \\ P &= T\, v_i \qquad (\mathrm{work\ done\ by\ the\ disc})</eq>
+<p>The last two give <m>\dot m w v_i = \frac{1}{2}\dot m w^2</m>, so <m>w = 2 v_i</m>: the far wake moves twice as fast
+as the air at the disc. Then <m>T = 2\rho A v_i^2</m>, which gives the two central results of rotor theory:</p>
+<eq id="vh">v_h = \sqrt{\frac{T}{2\rho A}}</eq>
+<eq id="Pideal">P_{ideal} = T\,v_h = \frac{T^{3/2}}{\sqrt{2\rho A}}</eq>
+<p>Equation <ref eq="Pideal"/> is a hard lower bound on hover power. It already tells you a lot:</p>
+<ul>
+<li>Power grows as <m>T^{3/2}</m>: doubling the weight costs 2.8× the power.</li>
+<li>Bigger rotors (larger <m>A</m>) need less power for the same thrust. That is why heavy-lift drones have large, slow propellers.</li>
+<li>Thinner air (smaller <m>\rho</m>) costs more power, as <m>\rho^{-1/2}</m>: about 6 % more at 1000 m altitude.</li>
+</ul>
+<p>Real rotors need more than the ideal power: blades have friction drag (profile power) and the inflow is not
+uniform. The ratio is the <b>figure of merit</b>:</p>
+<eq id="FM">FM = \frac{P_{ideal}}{P_{shaft}} \approx 0.55\ \mathrm{to}\ 0.70\ \mathrm{for\ small\ propellers}</eq>
+<box kind="example" title="Q10 in hover">Each of the four rotors carries a quarter of the weight:
+<m>T = 2.4 \cdot 9.81/4 = 5.89</m> N. The 10-inch disc has <m>A = 0.0507\ \mathrm{m^2}</m>. Then
+<m>v_h = \sqrt{5.89/(2\cdot1.225\cdot0.0507)} = 6.89</m> m/s and <m>P_{ideal} = 40.5</m> W per rotor. The propeller
+data used below give a shaft power of 62.7 W, so <m>FM = 0.65</m>. The four rotors together need 251 W of shaft power
+just to hover.</box>
+<box kind="analogy">Think of <m>v_h</m> as the "operating point" of the rotor. It sets the natural velocity scale for
+everything that follows: climb, descent and forward speeds all behave differently depending on whether they are small
+or large compared with <m>v_h</m>.</box>
+
+<h2>Climb, descent and the vortex ring state</h2>
+<p>In a steady climb at speed <m>V_c</m> the air arrives at the disc already moving at <m>V_c</m>. Repeating the
+balance gives</p>
+<eq id="climb">v_i = -\frac{V_c}{2} + \sqrt{\left(\frac{V_c}{2}\right)^2 + v_h^2}, \qquad P = T\,(V_c + v_i)</eq>
+<p>Climbing reduces the induced velocity (<ref fig="momclimb"/>), but the total power still rises because the drone is
+gaining potential energy at rate <m>T V_c</m>.</p>
+<fig id="momclimb" src="f_momentum_climb.svg" w="72">Induced velocity against climb rate. Momentum theory is valid in climb
+and in fast descent (windmill state). Between <m>V_c = -2v_h</m> and 0 the flow recirculates around the rotor tips
+(vortex ring state), and an empirical curve replaces the theory.</fig>
+<p>In a fast descent (<m>V_c &lt; -2v_h</m>) the rotor acts like a windmill and the other root of the quadratic applies:
+<m>v_i = -V_c/2 - \sqrt{(V_c/2)^2 - v_h^2}</m>. In between there is no clean stream tube. The rotor descends into its
+own wake, a doughnut-shaped vortex forms around the tips, thrust fluctuates strongly and the sink rate can run away.
+This is the <b>vortex ring state</b> (VRS). A widely used empirical fit (Leishman) for
+<m>x = V_c/v_h \in [-2, 0]</m> is</p>
+<eq id="vrs">\frac{v_i}{v_h} = 1 - 1.125\,x - 1.372\,x^2 - 1.718\,x^3 - 0.655\,x^4</eq>
+<box kind="warn">For the Q10, <m>v_h \approx 7</m> m/s, so vertical descents faster than about 2–3 m/s already enter the
+VRS onset region. Real flight controllers limit the vertical descent rate, or descend with some forward speed, which
+moves the wake away from the rotor. Do the same in the simulated controller (Chapter 7). If you want the hazard to
+appear in the simulation, multiply thrust by a random factor of ±15–25 % with a time constant of about 0.2 s whenever
+<m>-1.6 &lt; V_c/v_h &lt; -0.4</m> and the in-plane speed is below <m>v_h</m>.</box>
+
+<h2>Forward flight</h2>
+<p>In forward flight the rotor disc is tilted forward and the air reaches it at an angle. Split the air velocity
+relative to the rotor, <m>\mathbf{v}_a</m>, into an axial part <m>V_z</m> (positive when air flows <i>down</i> through
+the disc, along the thrust direction reversed) and an in-plane part <m>V_{xy}</m>. Glauert's extension of momentum
+theory gives an implicit equation for <m>v_i</m>:</p>
+<eq id="glauert">v_i = \frac{v_h^2}{\sqrt{V_{xy}^2 + (V_z + v_i)^2}}</eq>
+<p>Solve it with a few Newton iterations, starting from <m>v_i = v_h</m>. With <m>V_{xy} = 0</m> it reduces to the
+climb formula <ref eq="climb"/>. At speeds well above <m>v_h</m>, <m>v_i \approx v_h^2 / V</m>: the rotor processes so
+much air that it needs very little induced velocity. That is why <b>induced power falls with speed</b>
+(<ref fig="powerspeed"/>). The total shaft power of the drone in level flight has three parts:</p>
+<eq id="Pff">P = \kappa\, N\, T\,(v_i + V_z)\ +\ P_0\,(1 + 4.65\,\mu^2)\ +\ \frac{1}{2}\rho\,(C_D A)\,V^3</eq>
+<p>The three terms are induced, profile (blade friction) and parasitic (body drag) power; <m>N</m> is the number of
+rotors and <m>T</m> the thrust per rotor. Here <m>\kappa \approx 1.15</m> accounts for non-uniform inflow, <m>P_0</m> is the hover profile power,
+<m>\mu = V_{xy}/(\Omega R)</m> is the advance ratio (in-plane speed over tip speed), and the last term is the drag of the
+airframe. Hover profile power follows from the measured hover shaft power: <m>P_0 = P_{shaft} - \kappa P_{ideal}</m>.</p>
+<fig id="powerspeed" src="f_power_speed.svg" w="78">Power against airspeed for the Q10, computed with <ref eq="glauert"/> and
+<ref eq="Pff"/>. The "bucket" shape is universal for rotorcraft. Minimum power (best endurance) is at about 12 m/s;
+the tangent from the origin gives the best-range speed of about 18 m/s.</fig>
+<box kind="key">A multirotor is <i>cheapest to fly</i> at moderate forward speed, not in hover. For the Q10 the minimum
+power is about 21 % below hover power. An L1 model that charges hover power regardless of speed gets endurance wrong
+by this much.</box>
+
+<h2>Blade-element theory</h2>
+<p>Momentum theory gives limits; it says nothing about blade shape or rotor speed. For that, cut a blade into thin
+strips (elements) of width <m>\mathrm{d}r</m> at radius <m>r</m> and treat each as a small wing (<ref fig="bladeelement"/>).
+The element sees the air coming from the side at the blade speed <m>\Omega r</m> and from above at the inflow
+<m>v_i + V_c</m>. The inflow tilts the relative wind by the <b>inflow angle</b> <m>\phi</m>:</p>
+<eq id="phi">\phi = \arctan\frac{v_i + V_c}{\Omega r}, \qquad \alpha = \theta(r) - \phi, \qquad U \approx \Omega r</eq>
+<fig id="bladeelement" src="f_bladeelement.svg" w="96">Blade element. Left: the velocity triangle. Right: the element pitched at
+θ sees the air at angle of attack α = θ − φ. Lift is perpendicular to the relative wind, so it tilts back by φ. Its
+vertical component is thrust; its horizontal component, plus drag, resists rotation and becomes torque.</fig>
+<p>Lift and drag on the element come from <ref eq="liftdrag"/>. Projecting them onto the thrust axis and the rotation
+direction, and adding up <m>N_b</m> blades:</p>
+<eq id="bet">\mathrm{d}T &= N_b\,\frac{1}{2}\rho U^2 c\,(C_l\cos\phi - C_d\sin\phi)\,\mathrm{d}r \\ \mathrm{d}Q &= N_b\,\frac{1}{2}\rho U^2 c\,(C_l\sin\phi + C_d\cos\phi)\, r\,\mathrm{d}r</eq>
+<p>The inflow <m>v_i</m> is still unknown. <b>Blade-element momentum theory (BEMT)</b> closes the loop by requiring
+that each annulus of the disc obeys momentum theory too:</p>
+<eq id="bemt">\mathrm{d}T = 4\pi\rho\, r\,(V_c + v_i)\, v_i\, \mathrm{d}r</eq>
+<p>Equating <ref eq="bet"/> and <ref eq="bemt"/> annulus by annulus gives <m>v_i(r)</m>. In hover, with small angles
+and a linear lift curve <m>C_l = a(\theta - \phi)</m>, there is a closed form in terms of the non-dimensional radius
+<m>\bar r = r/R</m>, the inflow ratio <m>\lambda = v_i/(\Omega R)</m> and the <b>solidity</b>
+<m>\sigma = N_b c/(\pi R)</m> (blade area over disc area):</p>
+<eq id="lambdaradial">\lambda(\bar r) = \frac{\sigma a}{16}\left(\sqrt{1 + \frac{32\,\theta(\bar r)\,\bar r}{\sigma a}} - 1\right)</eq>
+<fig id="inflowradial" src="f_inflow_radial.svg" w="95">Hover BEMT for a two-blade propeller with σ = 0.10. A twisted blade
+(pitch falling toward the tip) gives nearly uniform inflow, which is the minimum-power condition. An untwisted blade
+overloads the tip.</fig>
+<p>Integrating gives the rotor's thrust and power coefficients. With uniform inflow, linear twist
+<m>\theta = \theta_0 + \theta_{tw}\bar r</m> and section drag <m>C_{d0}</m>:</p>
+<eq id="CTbet">C_T = \frac{\sigma a}{2}\left(\frac{\theta_0}{3} + \frac{\theta_{tw}}{4} - \frac{\lambda}{2}\right), \qquad C_P = \kappa\,\lambda\, C_T + \frac{\sigma C_{d0}}{8}</eq>
+<p>where, in this helicopter convention, <m>T = C_T \rho A (\Omega R)^2</m> and <m>P = C_P \rho A (\Omega R)^3</m>.
+Two physical insights fall out. First, thrust falls linearly as inflow rises: a climbing rotor, or one with air
+pushed down through it, loses thrust at constant speed. Second, the profile term <m>\sigma C_{d0}/8</m> is the price
+of blade friction and is why <m>FM &lt; 1</m>. In a real code, add Prandtl's tip-loss factor
+<m>F = \frac{2}{\pi}\arccos e^{-f}</m>, <m>f = \frac{N_b}{2}\frac{1-\bar r}{\bar r \phi}</m>, multiplying the right side
+of <ref eq="bemt"/>.</p>
+
+<h2>Propeller coefficients: the practical form</h2>
+<p>Propeller manufacturers and test databases (for example the UIUC database of Brandt and Selig) use a different
+normalisation, with <m>n</m> in rev/s and diameter <m>D</m>:</p>
+<eq id="propcoef">T = C_T\,\rho\, n^2 D^4, \qquad Q = \frac{C_P}{2\pi}\,\rho\, n^2 D^5, \qquad P = C_P\,\rho\, n^3 D^5</eq>
+<p>These "propeller" coefficients are larger than the helicopter ones by constant factors:
+<m>C_T^{prop} = \frac{\pi^3}{4} C_T^{heli} \approx 7.75\, C_T^{heli}</m> and
+<m>C_P^{prop} = \frac{\pi^4}{4} C_P^{heli} \approx 24.4\, C_P^{heli}</m>. Typical static values for small
+fixed-pitch propellers are <m>C_T \approx 0.08</m>–0.13 and <m>C_P \approx 0.03</m>–0.06. In terms of the angular speed
+<m>\omega</m> used in the dynamics, <ref eq="propcoef"/> becomes the familiar quadratic actuator law:</p>
+<eq id="kTkQ">T = k_T\,\omega^2, \quad Q = k_Q\,\omega^2, \qquad k_T = \frac{C_T \rho D^4}{4\pi^2}, \quad k_Q = \frac{C_P \rho D^5}{8\pi^3}</eq>
+<fig id="thrustrpm" src="f_thrust_rpm.svg" w="72">Thrust and shaft power per rotor against speed for the Q10 propeller
+(10×4.5 in, <m>C_T = 0.11</m>, <m>C_P = 0.045</m>). Hover needs 6150 rpm; full throttle on a 4S battery gives about
+10 500 rpm and three times the hover thrust.</fig>
+<box kind="example" title="Q10 propeller constants">With <m>D = 0.254</m> m, <m>C_T = 0.11</m>, <m>C_P = 0.045</m>,
+<m>\rho = 1.225</m>: <m>k_T = 1.42\times10^{-5}\ \mathrm{N\,s^2}</m>, <m>k_Q = 2.35\times10^{-7}\ \mathrm{N\,m\,s^2}</m>.
+Hover thrust 5.89 N needs <m>\omega = \sqrt{5.89/k_T} = 644</m> rad/s (6150 rpm), with torque
+<m>Q = 0.097</m> N·m and shaft power <m>Q\omega = 62.7</m> W. The ratio <m>k_Q/k_T = 0.0165</m> m sets how much yaw
+torque each rotor produces per newton of thrust.</box>
+
+<h3>Corrections worth keeping in the L2 model</h3>
+<ul>
+<li><b>Axial inflow.</b> Thrust at fixed speed drops when air flows through the disc. For a propeller this is usually
+written in terms of the advance ratio <m>J = V_z/(nD)</m>: <m>C_T(J) \approx C_{T0}(1 - J/J_0)</m>, where
+<m>J_0</m> (zero-thrust advance ratio) is roughly the pitch-to-diameter ratio plus 10–20 %; about 0.5 for a 10×4.5.
+Apply the same factor to <m>C_P</m> with a smaller slope.</li>
+<li><b>Rotor drag (H-force).</b> A rotor moving edgewise through the air feels an in-plane force opposing that motion,
+from blade flapping and the asymmetry of advancing and retreating blades. It is well modelled as proportional to rotor
+speed and in-plane air velocity:
+<m>\mathbf{F}_{H,i} = -k_H\,\omega_i\,(I - \mathbf{e}_3\mathbf{e}_3^T)\,\mathbf{v}_{a,b}</m>.
+For small quads this force is comparable to body drag at low speeds. Identify <m>k_H</m> from the steady tilt needed to
+hold a given speed (Chapter 12).</li>
+<li><b>Ground effect.</b> Near the ground the wake cannot develop fully and thrust rises at the same power
+(<ref fig="ground"/>). The Cheeseman–Bennett formula, valid for <m>z/R \gtrsim 0.5</m>, is
+<m>T_{IGE}/T_{OGE} = 1/(1 - (R/4z)^2)</m>.</li>
+<li><b>Tip Mach number.</b> Keep <m>\Omega R/a</m> below about 0.6. The Q10 at full throttle has a tip speed of 140 m/s
+(Mach 0.41), fine. Larger propellers at high speed approach the limit, where noise and power rise steeply.</li>
+</ul>
+<fig id="ground" src="f_ground_effect.svg" w="58">Ground effect: thrust gain at constant power against height above ground in
+rotor radii. The effect is negligible above about two rotor diameters.</fig>
+
+<h2>The rotor model to implement</h2>
+<p>Collecting the above, the L2 model of rotor <m>i</m>, given its speed <m>\omega_i</m> and the air velocity
+<m>\mathbf{v}_{a,b}</m> at its hub (body velocity plus <m>\boldsymbol{\omega}\times\mathbf{r}_i</m>, minus wind), is:</p>
+<eq id="rotormodel">T_i &= k_T\,\omega_i^2\,\left(1 - \frac{J_i}{J_0}\right) g_{IGE}(z) \\ Q_i &= k_Q\,\omega_i^2\,\left(1 - \frac{J_i}{J_{0,Q}}\right) \\ \mathbf{F}_{H,i} &= -k_H\,\omega_i\,(I - \mathbf{e}_3\mathbf{e}_3^T)\,\mathbf{v}_{a,b,i}</eq>
+<p>with <m>J_i = V_{z,i}/(n_i D)</m>. For energy bookkeeping, use the shaft power <m>P_i = Q_i\,\omega_i</m>. The L1
+model does not track individual rotors; it uses the power curve <ref eq="Pff"/> directly as a function of airspeed
+and weight.</p>
+<box kind="analogy">Equation <ref eq="rotormodel"/> is a static, nonlinear actuator map with two scheduling variables
+(inflow and height). Its dynamics come entirely from the motor (Chapter 5): the rotor speed cannot change faster than
+the motor can accelerate the propeller's inertia.</box>
+</chapter>

@@ -1,0 +1,153 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Modelling Drones</title><style>@page { size: A4; margin: 20mm 19mm 20mm 19mm;
+  @bottom-center { content: counter(page); font: 9pt "Segoe UI", sans-serif; color: #555; } }
+@page :first { @bottom-center { content: none; } }
+:root { --ink: #1a1a1a; --accent: #1f4e79; --muted: #5a6470; }
+html { font-size: 10.6pt; }
+body { font-family: Cambria, "Times New Roman", serif; color: var(--ink); line-height: 1.42; margin: 0;
+  text-align: justify; hyphens: auto; background: #fff; }
+p { margin: 0 0 0.62em 0; orphans: 3; widows: 3; }
+a { color: inherit; text-decoration: none; }
+a.ref { color: var(--accent); }
+h1, h2, h3, h4 { font-family: "Segoe UI", Calibri, sans-serif; color: var(--accent); text-align: left;
+  break-after: avoid; hyphens: none; }
+h1.chapter { font-size: 22pt; font-weight: 600; margin: 0 0 1.1em 0; padding-bottom: 0.35em;
+  border-bottom: 2px solid var(--accent); }
+.chnum { display: block; font-size: 11pt; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 0.25em; }
+section.chap, section.toc { break-before: page; }
+h2 { font-size: 14pt; font-weight: 600; margin: 1.35em 0 0.5em 0; }
+.secnum { display: inline-block; min-width: 2.6em; color: var(--muted); }
+h3 { font-size: 11.4pt; font-weight: 600; margin: 1.1em 0 0.35em 0; color: #2b2b2b; }
+ul, ol { margin: 0.2em 0 0.7em 0; padding-left: 1.5em; }
+li { margin-bottom: 0.22em; }
+img.im { display: inline-block; }
+.eq { position: relative; margin: 0.55em 0 0.75em 0; break-inside: avoid; }
+table.eqt { margin: 0 auto; border-collapse: collapse; }
+table.eqt td { padding: 0.12em 0; vertical-align: middle; }
+table.eqt td.l { text-align: right; padding-right: 0.15em; }
+table.eqt td.r { text-align: left; }
+table.eqt td.c { text-align: center; }
+.eqnum { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 10pt; color: #333; }
+.mat { display: inline-block; vertical-align: middle; margin: 0 0.25em; position: relative; }
+.mat table { border-collapse: separate; border-spacing: 0.55em 0.05em; border-left: 1.1px solid #222;
+  border-right: 1.1px solid #222; padding: 0.05em 0.1em; }
+.mat::before, .mat::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4px;
+  border-top: 1.1px solid #222; border-bottom: 1.1px solid #222; }
+.mat::before { left: 0; } .mat::after { right: 0; }
+.mat td { text-align: center; padding: 0.05em 0; }
+figure { margin: 1em 0 1.1em 0; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; }
+figcaption { font-size: 9.4pt; color: #333; margin-top: 0.35em; text-align: left; padding: 0 4%; line-height: 1.35; }
+.tbl { margin: 0.9em 0 1.1em 0; break-inside: avoid; }
+.tcap { font-size: 9.4pt; color: #333; margin-bottom: 0.35em; }
+.tbl table, table.plain { border-collapse: collapse; width: 100%; font-size: 9.4pt; line-height: 1.3; }
+.tbl th, .tbl td { border-bottom: 1px solid #c9d1da; padding: 0.28em 0.45em; text-align: left; vertical-align: top; }
+.tbl th { background: #e9eff5; color: #1f3550; font-family: "Segoe UI", sans-serif; font-weight: 600; font-size: 8.9pt; }
+.tbl td.n { text-align: right; white-space: nowrap; }
+.box { border-left: 4px solid var(--accent); background: #f2f6fa; padding: 0.55em 0.85em 0.35em 0.85em;
+  margin: 0.9em 0 1em 0; break-inside: avoid; }
+.box .boxhead { font-family: "Segoe UI", sans-serif; font-weight: 600; font-size: 9.6pt; color: var(--accent);
+  margin-bottom: 0.3em; text-transform: none; }
+.box.analogy { border-color: #2e7d32; background: #f1f8f1; } .box.analogy .boxhead { color: #2e7d32; }
+.box.example { border-color: #8a5a00; background: #fbf6ec; } .box.example .boxhead { color: #8a5a00; }
+.box.code { border-color: #5b3f8c; background: #f5f2fa; } .box.code .boxhead { color: #5b3f8c; }
+.box.warn { border-color: #b23b3b; background: #fbf1f1; } .box.warn .boxhead { color: #b23b3b; }
+code, pre { font-family: Consolas, "Courier New", monospace; font-size: 9pt; }
+pre { background: #f5f5f5; border: 1px solid #ddd; padding: 0.55em 0.75em; white-space: pre-wrap; text-align: left;
+  break-inside: avoid; line-height: 1.32; margin: 0.6em 0 0.9em 0; }
+.toc .t1 { margin-top: 0.55em; font-family: "Segoe UI", sans-serif; font-weight: 600; font-size: 10.6pt; }
+.toc .t2 { font-size: 9.9pt; margin-left: 2.2em; }
+.toc a { display: flex; align-items: baseline; }
+.toc .tn { min-width: 2.4em; color: var(--muted); }
+.toc .dots { flex: 1; border-bottom: 1px dotted #aaa; margin: 0 0.4em; transform: translateY(-0.25em); }
+.toc .tp { min-width: 1.6em; text-align: right; }
+.title { height: 250mm; display: flex; flex-direction: column; justify-content: center; text-align: left; }
+.title .kicker { font-family: "Segoe UI", sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
+  font-size: 10pt; }
+.title h1 { font-family: "Segoe UI", sans-serif; font-size: 30pt; color: var(--accent); margin: 0.2em 0 0.2em 0;
+  line-height: 1.12; font-weight: 600; }
+.title .sub { font-size: 14pt; color: #333; margin-bottom: 1.4em; }
+.title .meta { font-size: 10pt; color: var(--muted); border-top: 1px solid #c9d1da; padding-top: 0.8em; }
+.cols2 { columns: 2; column-gap: 2em; }
+.small { font-size: 9.3pt; }
+</style></head><body><section class="chap"><h1 id="ch-multirotor" class="chapter"><span class="chnum">Chapter 6</span><span class="chtitle">The complete multirotor model</span></h1>
+
+<p>We now assemble Chapters 3–5 into one state-space model, the L2 multirotor. The new ingredient is the
+<b>mixer</b>: the geometry that turns individual rotor thrusts into a total force and three body moments.</p>
+
+<h2 id="sec-s-6-1"><span class="secnum">6.1</span>Geometry and spin directions</h2>
+<p>We follow the PX4 numbering for the quad-X layout (<a class="ref" href="#fig-quadx">Figure 6.1</a>): motor 1 front-right, 2 rear-left,
+3 front-left, 4 rear-right. Motors 1 and 2 spin counter-clockwise seen from above (<img class="im" src="eq/95384f9d82c996a1.svg" style="width:36.00pt;height:11.00pt;vertical-align:-2.00pt" alt="s_i = +1">), motors 3 and 4
+clockwise (<img class="im" src="eq/010d628b13eebc5f.svg" style="width:36.00pt;height:11.00pt;vertical-align:-2.00pt" alt="s_i = -1">). Adjacent rotors spin in opposite directions so that their reaction torques cancel in
+hover.</p>
+<figure id="fig-quadx"><img src="../figs/f_quadx.svg" style="width:88%"><figcaption><b>Figure 6.1.</b> Left: quad-X layout, PX4 numbering, seen from above. Right: a hexa-X layout with
+alternating spin. Blue arrows: counter-clockwise rotors, red: clockwise.</figcaption></figure>
+<p>Rotor <img class="im" src="eq/cf31af41786c9f91.svg" style="width:4.00pt;height:9.00pt;vertical-align:-1.00pt" alt="i"> sits at <img class="im" src="eq/2b01ec8fea900f87.svg" style="width:59.00pt;height:12.00pt;vertical-align:-3.00pt" alt="\mathbf{r}_i = (x_i, y_i, 0)"> in the body frame. Its thrust <img class="im" src="eq/a54d0883a63d01ca.svg" style="width:10.00pt;height:10.00pt;vertical-align:-2.00pt" alt="T_i"> acts along
+<img class="im" src="eq/2037843be5736136.svg" style="width:18.00pt;height:8.00pt;vertical-align:-2.00pt" alt="-\mathbf{e}_3">, so its moment about the centre of mass is
+<img class="im" src="eq/94978bbe82cff96d.svg" style="width:136.00pt;height:12.00pt;vertical-align:-3.00pt" alt="\mathbf{r}_i\times(-T_i\mathbf{e}_3) = (-y_i T_i,\ x_i T_i,\ 0)">. Its drag torque on the body is opposite to
+its spin: a rotor turning counter-clockwise seen from above (negative about <img class="im" src="eq/1bb1865e3dbfee96.svg" style="width:10.00pt;height:8.00pt;vertical-align:-2.00pt" alt="z_b">, which points down) pushes the
+body positive about <img class="im" src="eq/1bb1865e3dbfee96.svg" style="width:10.00pt;height:8.00pt;vertical-align:-2.00pt" alt="z_b">. So <img class="im" src="eq/c611936d30d43fb8.svg" style="width:100.00pt;height:14.00pt;vertical-align:-4.00pt" alt="\tau_{z,i} = s_i\,k_Q\omega_i^2 = s_i\,c_Q T_i">, with <img class="im" src="eq/8b0d2535b8034216.svg" style="width:48.00pt;height:13.00pt;vertical-align:-4.00pt" alt="c_Q = k_Q/k_T">.</p>
+
+<h2 id="sec-s-6-2"><span class="secnum">6.2</span>The mixer (control allocation)</h2>
+<p>For the quad-X with arm length <img class="im" src="eq/743dbe01d265a4d2.svg" style="width:4.00pt;height:10.00pt;vertical-align:-1.00pt" alt="l"> and <img class="im" src="eq/2470fbc50259dce3.svg" style="width:44.00pt;height:17.00pt;vertical-align:-4.00pt" alt="d = l/\sqrt{2}">, stacking total thrust and moments gives a constant
+4×4 matrix:</p>
+<div class="eq" id="eq-mixer"><table class="eqt"><tr><td class="c" colspan="2"><span class="mat"><table><tr><td><img class="dm" src="eq/7b0a08ee3b673cd3.svg" style="width:13.00pt;height:10.00pt;vertical-align:-2.00pt" alt="T_\Sigma"></td></tr><tr><td><img class="dm" src="eq/a027b8d07f492951.svg" style="width:10.00pt;height:8.00pt;vertical-align:-2.00pt" alt="\tau_x"></td></tr><tr><td><img class="dm" src="eq/fe261e8eea090289.svg" style="width:10.00pt;height:10.00pt;vertical-align:-4.00pt" alt="\tau_y"></td></tr><tr><td><img class="dm" src="eq/2e1fd0620271bea5.svg" style="width:9.00pt;height:9.00pt;vertical-align:-3.00pt" alt="\tau_z"></td></tr></table></span><img class="dm" src="eq/6bb4030d138f6eab.svg" style="width:13.00pt;height:5.00pt;vertical-align:-0.00pt" alt="="><span class="mat"><table><tr><td><img class="dm" src="eq/b6cdb375976da6ab.svg" style="width:7.00pt;height:9.00pt;vertical-align:-0.00pt" alt="1"></td><td><img class="dm" src="eq/b6cdb375976da6ab.svg" style="width:7.00pt;height:9.00pt;vertical-align:-0.00pt" alt="1"></td><td><img class="dm" src="eq/b6cdb375976da6ab.svg" style="width:7.00pt;height:9.00pt;vertical-align:-0.00pt" alt="1"></td><td><img class="dm" src="eq/b6cdb375976da6ab.svg" style="width:7.00pt;height:9.00pt;vertical-align:-0.00pt" alt="1"></td></tr><tr><td><img class="dm" src="eq/98d41911822e4940.svg" style="width:15.00pt;height:10.00pt;vertical-align:-1.00pt" alt="-d"></td><td><img class="dm" src="eq/7689392062976f73.svg" style="width:7.00pt;height:10.00pt;vertical-align:-1.00pt" alt="d"></td><td><img class="dm" src="eq/7689392062976f73.svg" style="width:7.00pt;height:10.00pt;vertical-align:-1.00pt" alt="d"></td><td><img class="dm" src="eq/98d41911822e4940.svg" style="width:15.00pt;height:10.00pt;vertical-align:-1.00pt" alt="-d"></td></tr><tr><td><img class="dm" src="eq/7689392062976f73.svg" style="width:7.00pt;height:10.00pt;vertical-align:-1.00pt" alt="d"></td><td><img class="dm" src="eq/98d41911822e4940.svg" style="width:15.00pt;height:10.00pt;vertical-align:-1.00pt" alt="-d"></td><td><img class="dm" src="eq/7689392062976f73.svg" style="width:7.00pt;height:10.00pt;vertical-align:-1.00pt" alt="d"></td><td><img class="dm" src="eq/98d41911822e4940.svg" style="width:15.00pt;height:10.00pt;vertical-align:-1.00pt" alt="-d"></td></tr><tr><td><img class="dm" src="eq/6b0da6a2e2df8d60.svg" style="width:13.00pt;height:10.00pt;vertical-align:-4.00pt" alt="c_Q"></td><td><img class="dm" src="eq/6b0da6a2e2df8d60.svg" style="width:13.00pt;height:10.00pt;vertical-align:-4.00pt" alt="c_Q"></td><td><img class="dm" src="eq/5cc68b0390391c7c.svg" style="width:21.00pt;height:10.00pt;vertical-align:-4.00pt" alt="-c_Q"></td><td><img class="dm" src="eq/5cc68b0390391c7c.svg" style="width:21.00pt;height:10.00pt;vertical-align:-4.00pt" alt="-c_Q"></td></tr></table></span><span class="mat"><table><tr><td><img class="dm" src="eq/0f4c651192dc2c2a.svg" style="width:12.00pt;height:10.00pt;vertical-align:-2.00pt" alt="T_1"></td></tr><tr><td><img class="dm" src="eq/082eea268649c665.svg" style="width:12.00pt;height:10.00pt;vertical-align:-2.00pt" alt="T_2"></td></tr><tr><td><img class="dm" src="eq/daba4baaca961a77.svg" style="width:12.00pt;height:10.00pt;vertical-align:-2.00pt" alt="T_3"></td></tr><tr><td><img class="dm" src="eq/18e6a1513ae10ebf.svg" style="width:12.00pt;height:10.00pt;vertical-align:-2.00pt" alt="T_4"></td></tr></table></span></td></tr></table><span class="eqnum">(6.1)</span></div>
+<p>Check the signs against intuition. To roll right (positive <img class="im" src="eq/f91a3353f62c6824.svg" style="width:9.00pt;height:8.00pt;vertical-align:-2.00pt" alt="\tau_x">), the left motors 2 and 3 push harder. To
+pitch nose-up (positive <img class="im" src="eq/220573b8b7aaab13.svg" style="width:9.00pt;height:10.00pt;vertical-align:-4.00pt" alt="\tau_y">), the front motors 1 and 3 push harder. To yaw right (positive <img class="im" src="eq/38067828292da34d.svg" style="width:9.00pt;height:9.00pt;vertical-align:-3.00pt" alt="\tau_z">),
+speed up the counter-clockwise rotors 1 and 2. The controller computes desired <img class="im" src="eq/a15667fd5e6ae06b.svg" style="width:30.00pt;height:12.00pt;vertical-align:-3.00pt" alt="(T_\Sigma, \boldsymbol{\tau})"> and
+the mixer inverts this matrix to get rotor thrusts, then rotor speeds <img class="im" src="eq/0c68a72d652c73f6.svg" style="width:59.00pt;height:17.00pt;vertical-align:-4.00pt" alt="\omega_i = \sqrt{T_i/k_T}">. For any layout,
+the general form is</p>
+<div class="eq" id="eq-mixergeneral"><table class="eqt"><tr><td class="c" colspan="2"><span class="mat"><table><tr><td><img class="dm" src="eq/7b0a08ee3b673cd3.svg" style="width:13.00pt;height:10.00pt;vertical-align:-2.00pt" alt="T_\Sigma"></td></tr><tr><td><img class="dm" src="eq/0a626fd9c9ec7ff1.svg" style="width:6.00pt;height:7.00pt;vertical-align:-1.00pt" alt="\boldsymbol{\tau}"></td></tr></table></span><img class="dm" src="eq/5e9fa2a2bca3844a.svg" style="width:72.00pt;height:11.00pt;vertical-align:-2.00pt" alt="= B\,\mathbf{T}, \qquad B ="><span class="mat"><table><tr><td><img class="dm" src="eq/b6cdb375976da6ab.svg" style="width:7.00pt;height:9.00pt;vertical-align:-0.00pt" alt="1"></td><td><img class="dm" src="eq/6b7441a9c7e842d6.svg" style="width:12.00pt;height:4.00pt;vertical-align:-0.00pt" alt="\cdots"></td><td><img class="dm" src="eq/b6cdb375976da6ab.svg" style="width:7.00pt;height:9.00pt;vertical-align:-0.00pt" alt="1"></td></tr><tr><td><img class="dm" src="eq/5756620e3c49a35e.svg" style="width:19.00pt;height:9.00pt;vertical-align:-3.00pt" alt="-y_1"></td><td><img class="dm" src="eq/6b7441a9c7e842d6.svg" style="width:12.00pt;height:4.00pt;vertical-align:-0.00pt" alt="\cdots"></td><td><img class="dm" src="eq/67664806684bdf21.svg" style="width:21.00pt;height:9.00pt;vertical-align:-3.00pt" alt="-y_N"></td></tr><tr><td><img class="dm" src="eq/ee7f80dccbb4b67f.svg" style="width:11.00pt;height:8.00pt;vertical-align:-2.00pt" alt="x_1"></td><td><img class="dm" src="eq/6b7441a9c7e842d6.svg" style="width:12.00pt;height:4.00pt;vertical-align:-0.00pt" alt="\cdots"></td><td><img class="dm" src="eq/805cbdd31d99cd7c.svg" style="width:12.00pt;height:8.00pt;vertical-align:-2.00pt" alt="x_N"></td></tr><tr><td><img class="dm" src="eq/fcb1455a5f02fa51.svg" style="width:22.00pt;height:10.00pt;vertical-align:-4.00pt" alt="s_1 c_Q"></td><td><img class="dm" src="eq/6b7441a9c7e842d6.svg" style="width:12.00pt;height:4.00pt;vertical-align:-0.00pt" alt="\cdots"></td><td><img class="dm" src="eq/5e3291d11702236d.svg" style="width:24.00pt;height:10.00pt;vertical-align:-4.00pt" alt="s_N c_Q"></td></tr></table></span><img class="dm" src="eq/dd3eb1707c6d3aae.svg" style="width:59.00pt;height:11.00pt;vertical-align:-2.00pt" alt=", \qquad \mathbf{T} = B^{+}"><span class="mat"><table><tr><td><img class="dm" src="eq/7b0a08ee3b673cd3.svg" style="width:13.00pt;height:10.00pt;vertical-align:-2.00pt" alt="T_\Sigma"></td></tr><tr><td><img class="dm" src="eq/0a626fd9c9ec7ff1.svg" style="width:6.00pt;height:7.00pt;vertical-align:-1.00pt" alt="\boldsymbol{\tau}"></td></tr></table></span></td></tr></table><span class="eqnum">(6.2)</span></div>
+<p>For six or eight rotors <img class="im" src="eq/d760fe4027873f1a.svg" style="width:8.00pt;height:8.00pt;vertical-align:-0.00pt" alt="B"> is 4×<img class="im" src="eq/34d27e3d07ec7cdc.svg" style="width:8.00pt;height:9.00pt;vertical-align:-1.00pt" alt="N"> and the Moore–Penrose pseudo-inverse <img class="im" src="eq/17827077928deb1b.svg" style="width:17.00pt;height:9.00pt;vertical-align:-0.00pt" alt="B^+"> gives the
+minimum-norm (least total squared thrust) solution. The extra rotors provide redundancy: a hexa can survive the loss of
+one rotor by re-solving with that column removed, although yaw authority suffers.</p>
+<div class="box warn"><div class="boxhead">Watch out</div>Rotor thrusts are bounded: <img class="im" src="eq/82f6799183a2e82d.svg" style="width:59.00pt;height:11.00pt;vertical-align:-2.00pt" alt="0 \leq T_i \leq T_{max}">. When the controller asks for more than the
+rotors can give, the naive inverse produces infeasible thrusts and clipping them distorts the moments. Chapter 7 shows
+how to prioritise: keep roll and pitch, sacrifice yaw first, then total thrust.</div>
+
+<h2 id="sec-s-6-3"><span class="secnum">6.3</span>Airframe aerodynamics</h2>
+<p>Three aerodynamic effects act on the airframe besides rotor thrust:</p>
+<ol>
+<li><b>Body drag</b> on the fuselage, battery and arms. Use a drag area that depends on the direction of the air
+relative to the body, because a drone shows more area from above than from the front:
+<div class="eq" id="eq-bodydrag"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/3292dbc3c246eaa4.svg" style="width:249.00pt;height:21.00pt;vertical-align:-8.00pt" alt="\mathbf{f}_{drag,b} = -\dfrac{1}{2}\rho\,\|\mathbf{v}_{a,b}\|\,\mathrm{diag}(C_D A_x,\ C_D A_y,\ C_D A_z)\,\mathbf{v}_{a,b}"></td></tr></table><span class="eqnum">(6.3)</span></div>
+For the Q10, <img class="im" src="eq/5a549bac17f160e6.svg" style="width:100.00pt;height:13.00pt;vertical-align:-4.00pt" alt="C_D A_x = C_D A_y = 0.025"> and <img class="im" src="eq/0d19676f7547dce4.svg" style="width:74.00pt;height:14.00pt;vertical-align:-3.00pt" alt="C_D A_z = 0.06\ \mathrm{m^2}">.</li>
+<li><b>Rotor H-forces</b> from <a class="ref" href="#eq-rotormodel">(4.16)</a>, summed over rotors. These act at the rotor hubs, slightly above
+the centre of mass, so they also produce a small nose-up moment in forward flight.</li>
+<li><b>Aerodynamic damping moments</b>, proportional to angular rate. They are small compared with what the controller
+does; a linear term <img class="im" src="eq/d83cb8edcfc64d84.svg" style="width:32.00pt;height:10.00pt;vertical-align:-2.00pt" alt="-D_\omega\boldsymbol{\omega}"> with <img class="im" src="eq/e5ccfd8e11bfc10f.svg" style="width:48.00pt;height:12.00pt;vertical-align:-2.00pt" alt="D_\omega \approx 10^{-3}"> N·m·s is enough.</li>
+</ol>
+
+<h2 id="sec-s-6-4"><span class="secnum">6.4</span>The full state-space model</h2>
+<p>The L2 multirotor has state</p>
+<div class="eq" id="eq-state"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/e3009897d95df65d.svg" style="width:160.00pt;height:12.00pt;vertical-align:-3.00pt" alt="\mathbf{x} = \left(\mathbf{p},\ \mathbf{v},\ q,\ \boldsymbol{\omega},\ \omega_1 \ldots \omega_N,\ s,\ V_1\right)"></td></tr></table><span class="eqnum">(6.4)</span></div>
+<p>that is 13 rigid-body states, one speed per rotor and two battery states: 19 states for a quad. The inputs are the
+motor voltage commands <img class="im" src="eq/73182e18b8d0d8f9.svg" style="width:48.00pt;height:11.00pt;vertical-align:-2.00pt" alt="V_i = d_i V_{bat}">; the disturbances are wind <img class="im" src="eq/4e0cd5631a538ce9.svg" style="width:31.00pt;height:12.00pt;vertical-align:-3.00pt" alt="\mathbf{w}(\mathbf{p}, t)"> and rain.
+One evaluation of the dynamics proceeds as follows.</p>
+<ol>
+<li>Air velocity: <img class="im" src="eq/b81f5fa88738886e.svg" style="width:76.00pt;height:13.00pt;vertical-align:-3.00pt" alt="\mathbf{v}_{a,b} = R^T(\mathbf{v} - \mathbf{w})">; per rotor, add <img class="im" src="eq/9fea2fe142de40b5.svg" style="width:28.00pt;height:9.00pt;vertical-align:-2.00pt" alt="\boldsymbol{\omega}\times\mathbf{r}_i">.</li>
+<li>Rotor forces: <img class="im" src="eq/06f6e596cc34fac5.svg" style="width:49.00pt;height:12.00pt;vertical-align:-3.00pt" alt="T_i, Q_i, \mathbf{F}_{H,i}"> from <a class="ref" href="#eq-rotormodel">(4.16)</a>.</li>
+<li>Body force: <img class="im" src="eq/13d8b33672ec6c2a.svg" style="width:139.00pt;height:21.00pt;vertical-align:-11.00pt" alt="\mathbf{f}_b = -\sum_i T_i\mathbf{e}_3 + \sum_i\mathbf{F}_{H,i} + \mathbf{f}_{drag,b}">.</li>
+<li>Body moment: <img class="im" src="eq/66df2530adcee5ca.svg" style="width:230.00pt;height:21.00pt;vertical-align:-11.00pt" alt="\boldsymbol{\tau}_b = \sum_i \mathbf{r}_i\times(-T_i\mathbf{e}_3 + \mathbf{F}_{H,i}) + \sum_i s_i Q_i\mathbf{e}_3 + \boldsymbol{\tau}_{gyro} - D_\omega\boldsymbol{\omega}">.</li>
+<li>Rigid body: Newton–Euler <a class="ref" href="#eq-newtoneuler">(3.7)</a>.</li>
+<li>Motors: <img class="im" src="eq/5b4088784fd0dc8c.svg" style="width:11.00pt;height:10.00pt;vertical-align:-2.00pt" alt="\dot\omega_i"> from <a class="ref" href="#eq-Iofw">(5.3)</a>, with the battery terminal voltage.</li>
+<li>Battery: <a class="ref" href="#eq-thevenin">(5.6)</a>, with total current <img class="im" src="eq/5a3e817d5e66a300.svg" style="width:97.00pt;height:21.00pt;vertical-align:-11.00pt" alt="\sum_i d_i I_i/\eta_{esc} + P_{av}/V_{term}">.</li>
+</ol>
+
+<h2 id="sec-s-6-5"><span class="secnum">6.5</span>Linearisation about hover</h2>
+<p>Linearising about hover (<img class="im" src="eq/7d8df031ae513acf.svg" style="width:42.00pt;height:12.00pt;vertical-align:-3.00pt" alt="\phi = \theta = 0">, <img class="im" src="eq/ef4c581e3ba4bc60.svg" style="width:26.00pt;height:10.00pt;vertical-align:-1.00pt" alt="\boldsymbol{\omega} = 0">, <img class="im" src="eq/0c17f0c48873f16c.svg" style="width:38.00pt;height:11.00pt;vertical-align:-3.00pt" alt="T_\Sigma = mg">) with small
+angles decouples the model into four channels. This is the model to design controllers on:</p>
+<div class="eq" id="eq-hoverlin"><table class="eqt"><tr><td class="l"><img class="dm" src="eq/200a9c80eab84d2e.svg" style="width:6.00pt;height:10.00pt;vertical-align:-1.00pt" alt="\ddot x"></td><td class="r"><img class="dm" src="eq/5d86a157160d78e4.svg" style="width:166.00pt;height:20.00pt;vertical-align:-5.00pt" alt="= -g\,\theta, \qquad \ddot y = g\,\phi, \qquad \ddot z = -\dfrac{\delta T_\Sigma}{m}"></td></tr><tr><td class="l"><img class="dm" src="eq/1411b6d96604ff83.svg" style="width:8.00pt;height:14.00pt;vertical-align:-3.00pt" alt="\ddot\phi"></td><td class="r"><img class="dm" src="eq/cdcc91a8719051be.svg" style="width:130.00pt;height:25.00pt;vertical-align:-11.00pt" alt="= \dfrac{\tau_x}{J_x}, \qquad \ddot\theta = \dfrac{\tau_y}{J_y}, \qquad \ddot\psi = \dfrac{\tau_z}{J_z}"></td></tr></table><span class="eqnum">(6.5)</span></div>
+<p>(nose-down pitch accelerates forward, right roll accelerates to the right). Including the rotor lag, the roll
+channel from commanded moment to roll angle and on to lateral position is a chain of integrators and one lag:</p>
+<div class="eq" id="eq-tfroll"><table class="eqt"><tr><td class="c" colspan="2"><img class="dm" src="eq/1e812f313698f3cf.svg" style="width:190.00pt;height:28.00pt;vertical-align:-12.00pt" alt="\dfrac{\phi(s)}{\tau_{x,cmd}(s)} = \dfrac{1}{J_x s^2\,(\tau_m s + 1)}, \qquad \dfrac{y(s)}{\phi(s)} = \dfrac{g}{s^2}"></td></tr></table><span class="eqnum">(6.6)</span></div>
+<div class="box analogy"><div class="boxhead">For the control engineer</div>Lateral position is a fourth-order chain: two integrators from moment to angle, two from angle to
+position, plus the actuator lag. That is why multirotor control is cascaded (Chapter 7): each loop closes around a
+double integrator, with the inner loop treated as a fast, nearly unity-gain actuator by the outer one. Drag adds a
+small amount of velocity damping, <img class="im" src="eq/a862f94c156eae08.svg" style="width:117.00pt;height:12.00pt;vertical-align:-3.00pt" alt="\ddot x = -g\theta - (\rho\,C_D A_x V/m)\,\dot x">, which at hover is negligible.</div>
+<div class="box example"><div class="boxhead">Worked example: Q10 control authority</div>Raising each left rotor by 0.25 N and lowering each right rotor by 0.25 N gives
+<img class="im" src="eq/622ae7140979a89b.svg" style="width:97.00pt;height:11.00pt;vertical-align:-2.00pt" alt="\tau_x = 4 d \cdot 0.25 = 0.152"> N·m, so <img class="im" src="eq/3b99f540d27b72ae.svg" style="width:131.00pt;height:14.00pt;vertical-align:-3.00pt" alt="\ddot\phi = 0.152/0.025 = 6.1\ \mathrm{rad/s^2}">. At hover each rotor
+can go down by at most 5.9 N (to zero) and up by 11.4 N (to 17.3 N), so the symmetric limit is
+<img class="im" src="eq/47e020222f7b8d65.svg" style="width:41.00pt;height:10.00pt;vertical-align:-1.00pt" alt="\Delta T = 5.9"> N per rotor: <img class="im" src="eq/bfa4a3c487114d8a.svg" style="width:35.00pt;height:11.00pt;vertical-align:-2.00pt" alt="\tau_x = 3.6"> N·m and about 140 rad/s². The same thrust shift used for yaw gives only
+<img class="im" src="eq/b4468f17c125ee5c.svg" style="width:84.00pt;height:13.00pt;vertical-align:-4.00pt" alt="\tau_z = 4 c_Q \Delta T = 0.39"> N·m, or 9 rad/s², some 15 times less. Yaw is always the weakest axis of a multirotor.</div>
+</section></body></html>
